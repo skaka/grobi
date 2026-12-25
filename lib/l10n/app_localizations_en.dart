@@ -92,6 +92,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get nextPrayerLabel => 'Next prayer';
+
+  @override
+  String get prayerSoon => 'Prayer time is near';
+
+  @override
+  String prayerRemaining(String duration) {
+    return 'Remaining: $duration';
+  }
+
+  @override
   String get colGhuroubi => 'Ghuroubi';
 
   @override

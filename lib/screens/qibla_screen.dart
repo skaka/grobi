@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
@@ -10,9 +9,9 @@ import '../core/format_utils.dart';
 import '../core/qibla.dart';
 import '../l10n/l10n.dart';
 import '../providers/location_provider.dart';
-import '../providers/time_providers.dart';
 import '../providers/ui_providers.dart';
 import '../theme.dart';
+import '../widgets/fit_page.dart';
 import '../widgets/location_picker.dart';
 
 /// شاشة اتجاه القبلة: بوصلة حيّة تحسب اتجاه الجهاز من الحسّاس المغناطيسي والتسارع،
@@ -60,7 +59,6 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _stopSensors();
-    SystemChrome.setPreferredOrientations(const []);
     super.dispose();
   }
 
@@ -70,19 +68,16 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
     _syncSensors();
   }
 
-  /// يشغّل الحسّاسات ويثبّت الشاشة عمودياً ما دام التبويب ظاهراً والتطبيق في
-  /// المقدّمة، ويوقفها ويحرّر الاتجاه ما عدا ذلك. (الاتجاه يُحسب لأعلى الجهاز،
-  /// فالوضع الأفقي كان يدير السهم ٩٠°.)
+  /// يشغّل الحسّاسات ما دام التبويب ظاهراً والتطبيق في المقدّمة، ويوقفها ما عدا ذلك.
+  /// (الاتجاه يُحسب لأعلى الجهاز، والتطبيق كله مقفل عمودياً في `main`.)
   void _syncSensors() {
     final want = _appVisible && ref.read(activeTabProvider) == kQiblaTabIndex;
     if (want == _listening) return;
     _listening = want;
     if (want) {
-      SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]);
       _startSensors();
     } else {
       _stopSensors();
-      SystemChrome.setPreferredOrientations(const []);
     }
   }
 
@@ -173,30 +168,9 @@ class _QiblaScreenState extends ConsumerState<QiblaScreen>
   @override
   Widget build(BuildContext context) {
     ref.listen<int>(activeTabProvider, (_, _) => _syncSensors());
-    final isDaytime =
-        ref.watch(ghuroubiNowProvider.select((g) => g.clock.isDaytime));
     final loc = ref.watch(locationProvider);
     final declination = ref.watch(declinationProvider).valueOrNull;
-    final bearing = qiblaBearing(loc.latitude, loc.longitude);
-
-    return Container(
-      decoration: BoxDecoration(gradient: backgroundGradient(isDaytime)),
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          title: Text(context.l10n.qiblaTitle,
-              style: const TextStyle(
-                  color: AppColors.gold, fontWeight: FontWeight.w700)),
-        ),
-        body: SafeArea(
-          top: false,
-          child: _buildBody(bearing, declination),
-        ),
-      ),
-    );
+    return _buildBody(qiblaBearing(loc.latitude, loc.longitude), declination);
   }
 
   Widget _buildBody(double bearing, double? declination) {
@@ -259,95 +233,85 @@ class _QiblaBody extends ConsumerWidget {
     final loc = ref.watch(locationProvider);
     final distKm = distanceToKaabaKm(loc.latitude, loc.longitude);
     final l10n = context.l10n;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-      child: Column(
-        children: [
-          _CompassView(
-              headingDeg: headingDeg, bearingDeg: bearingDeg, aligned: aligned),
-          if (note != null) ...[
-            const SizedBox(height: 8),
-            Text(l10n.northUp,
-                style: const TextStyle(color: AppColors.muted, fontSize: 13)),
-          ],
-          if (northLabel != null) ...[
-            const SizedBox(height: 8),
-            Text(northLabel!,
+    return FitPage(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          spacing: 8,
+          children: [
+            Flexible(
+              child: FlexibleSquare(
+                min: 190,
+                max: 320,
+                child: _CompassView(
+                    headingDeg: headingDeg,
+                    bearingDeg: bearingDeg,
+                    aligned: aligned),
+              ),
+            ),
+            if (note != null)
+              Text(l10n.northUp,
+                  style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+            if (northLabel != null)
+              Text(northLabel!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+            if (calibrate)
+              _infoBox(Icons.all_inclusive, l10n.calibrationHint, warning: true),
+            if (hint != null)
+              Text(
+                hint!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted, fontSize: 12)),
-          ],
-          if (calibrate) ...[
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.gold.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.gold),
+                style: TextStyle(
+                  color: aligned ? const Color(0xFF57C271) : AppColors.muted,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-              child: Row(
-                children: [
-                  const Icon(Icons.all_inclusive,
-                      color: AppColors.gold, size: 22),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      l10n.calibrationHint,
-                      style:
-                          const TextStyle(color: AppColors.onDark, fontSize: 13),
-                    ),
-                  ),
-                ],
-              ),
+            _factCard(Icons.explore_outlined, l10n.qiblaDirection,
+                l10n.degreesFromNorth(localDigits('${bearingDeg.round()}'))),
+            _factCard(Icons.straighten, l10n.distanceToKaaba,
+                l10n.kilometers(localDigits('${distKm.round()}'))),
+            if (note != null) _infoBox(Icons.info_outline, note!),
+            TextButton.icon(
+              onPressed: () => showLocationPicker(context),
+              // خلفية داكنة: الذهبي وحده يضيع فوق برتقالي أسفل التدرّج نهاراً.
+              style: TextButton.styleFrom(
+                  backgroundColor: AppColors.surface.withValues(alpha: 0.6)),
+              icon:
+                  const Icon(Icons.my_location, size: 18, color: AppColors.gold),
+              label: Text(
+                  loc.isFallback ? l10n.setYourLocation : l10n.changeMyLocation,
+                  style: const TextStyle(color: AppColors.gold)),
             ),
           ],
-          const SizedBox(height: 20),
-          if (hint != null)
-            Text(
-              hint!,
-              style: TextStyle(
-                color: aligned ? const Color(0xFF57C271) : AppColors.muted,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          if (hint != null) const SizedBox(height: 20),
-          _factCard(Icons.explore_outlined, l10n.qiblaDirection,
-              l10n.degreesFromNorth(localDigits('${bearingDeg.round()}'))),
-          const SizedBox(height: 10),
-          _factCard(Icons.straighten, l10n.distanceToKaaba,
-              l10n.kilometers(localDigits('${distKm.round()}'))),
-          const SizedBox(height: 12),
-          TextButton.icon(
-            onPressed: () => showLocationPicker(context),
-            icon: const Icon(Icons.my_location, size: 18, color: AppColors.gold),
-            label: Text(loc.isFallback ? l10n.setYourLocation : l10n.changeMyLocation,
-                style: const TextStyle(color: AppColors.gold)),
+        ),
+      ),
+    );
+  }
+
+  Widget _infoBox(IconData icon, String text, {bool warning = false}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: warning
+            ? AppColors.gold.withValues(alpha: 0.16)
+            : AppColors.surface.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(14),
+        border: warning ? Border.all(color: AppColors.gold) : null,
+      ),
+      child: Row(
+        children: [
+          Icon(icon,
+              color: warning ? AppColors.gold : AppColors.muted, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text,
+                style: TextStyle(
+                    color: warning ? AppColors.onDark : AppColors.muted,
+                    fontSize: 13)),
           ),
-          if (note != null) ...[
-            const SizedBox(height: 4),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.surface.withValues(alpha: 0.35),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.info_outline,
-                      color: AppColors.muted, size: 18),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(note!,
-                        style: const TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 13,
-                            height: 1.5)),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ],
       ),
     );
@@ -355,7 +319,7 @@ class _QiblaBody extends ConsumerWidget {
 
   Widget _factCard(IconData icon, String label, String value) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
       decoration: BoxDecoration(
         color: AppColors.surface.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(14),
@@ -365,13 +329,25 @@ class _QiblaBody extends ConsumerWidget {
         children: [
           Icon(icon, color: AppColors.gold, size: 20),
           const SizedBox(width: 10),
-          Text(label, style: const TextStyle(color: AppColors.muted)),
-          const Spacer(),
-          Text(value,
-              style: const TextStyle(
-                  color: AppColors.onDark,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700)),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(label, style: const TextStyle(color: AppColors.muted)),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerEnd,
+              child: Text(value,
+                  style: const TextStyle(
+                      color: AppColors.onDark,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700)),
+            ),
+          ),
         ],
       ),
     );

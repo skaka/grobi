@@ -4,13 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/format_utils.dart';
 import '../core/ghuroubi_date.dart';
 import '../l10n/l10n.dart';
+import '../models/day_times.dart';
 import '../models/ghuroubi_now.dart';
 import '../models/location_data.dart';
 import '../providers/location_provider.dart';
 import '../providers/time_providers.dart';
 import '../theme.dart';
+import '../widgets/fit_page.dart';
 import '../widgets/ghuroubi_face.dart';
 import '../widgets/location_picker.dart';
+import '../widgets/next_prayer_card.dart';
 
 class ClockScreen extends ConsumerWidget {
   const ClockScreen({super.key});
@@ -19,34 +22,32 @@ class ClockScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final g = ref.watch(ghuroubiNowProvider);
     final loc = ref.watch(locationProvider);
+    // قبل المغرب عدّاد البطاقة هو نفسه عدّاد الغروب، فلا نكرّر الرقم.
+    final maghribNext = ref.watch(
+        nextPrayerProvider.select((n) => n.kind == PrayerKind.maghrib));
     final l10n = context.l10n;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            l10n.appTitle,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-                fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.gold),
-          ),
-          if (loc.isFallback) ...[
-            const SizedBox(height: 12),
-            DefaultLocationBanner(onPick: () => showLocationPicker(context)),
+    return FitPage(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          spacing: 8,
+          children: [
+            if (loc.isFallback)
+              DefaultLocationBanner(onPick: () => showLocationPicker(context)),
+            Flexible(
+              child: FlexibleSquare(
+                  min: 180, max: 300, child: GhuroubiFace(clock: g.clock)),
+            ),
+            if (!maghribNext) _SunsetCountdown(g.nextSunset),
+            const NextPrayerCard(),
+            _solarAndCivil(l10n, g),
+            _dates(g),
+            _locationCard(context, loc),
           ],
-          const SizedBox(height: 20),
-          Center(child: GhuroubiFace(clock: g.clock)),
-          const SizedBox(height: 16),
-          _SunsetCountdown(g.nextSunset),
-          const SizedBox(height: 20),
-          _solarAndCivil(l10n, g),
-          const SizedBox(height: 16),
-          _dates(g),
-          const SizedBox(height: 16),
-          _locationCard(context, loc),
-        ],
+        ),
       ),
     );
   }
@@ -62,7 +63,7 @@ class ClockScreen extends ConsumerWidget {
               big: true,
             ),
           ),
-          Container(width: 1, height: 44, color: AppColors.muted.withValues(alpha: 0.3)),
+          Container(width: 1, height: 36, color: AppColors.muted.withValues(alpha: 0.3)),
           Expanded(
             child: _stat(l10n.civilTime, fmt12(g.now)),
           ),
@@ -78,14 +79,16 @@ class ClockScreen extends ConsumerWidget {
     return _card(
       child: Column(
         children: [
-          Text(ghuroubiDayName(g.now, g.today),
-              style: const TextStyle(fontSize: 15, color: AppColors.muted)),
-          const SizedBox(height: 6),
-          Text(hijriText,
-              style: const TextStyle(
-                  fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.onDark)),
-          const SizedBox(height: 4),
-          Text(gregText, style: const TextStyle(fontSize: 15, color: AppColors.muted)),
+          // سطر واحد دائماً (الأسماء الإنجليزية أطول) — يصغر بدل أن يلتفّ.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('${ghuroubiDayName(g.now, g.today)} • $hijriText',
+                style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.onDark)),
+          ),
+          Text(gregText, style: const TextStyle(fontSize: 14, color: AppColors.muted)),
         ],
       ),
     );
@@ -129,10 +132,9 @@ class ClockScreen extends ConsumerWidget {
     return Column(
       children: [
         Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-        const SizedBox(height: 4),
         Text(value,
             style: TextStyle(
-                fontSize: big ? 24 : 18,
+                fontSize: big ? 22 : 18,
                 fontWeight: FontWeight.w700,
                 color: AppColors.onDark)),
       ],
@@ -141,7 +143,7 @@ class ClockScreen extends ConsumerWidget {
 
   Widget _card({required Widget child}) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.surface.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(18),
@@ -181,7 +183,7 @@ class DefaultLocationBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+      padding: const EdgeInsets.fromLTRB(14, 4, 8, 4),
       decoration: BoxDecoration(
         color: AppColors.gold.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(14),

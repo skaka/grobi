@@ -143,12 +143,31 @@ class _MainShellState extends ConsumerState<MainShell>
       ghuroubiNowProvider.select((g) => g.clock.isDaytime),
     );
     final l10n = context.l10n;
+    // عنوان الصفحات الثلاث الأولى هنا بجانب الإعدادات توفيراً لارتفاعها (تملأ الشاشة
+    // بلا تمرير). التقويم والمناسبات عنوانهما داخل الصفحة.
+    final title = switch (_index) {
+      0 => l10n.appTitle,
+      1 => l10n.prayerTimesTitle,
+      kQiblaTabIndex => l10n.qiblaTitle,
+      _ => null,
+    };
 
     return Container(
       decoration: BoxDecoration(gradient: backgroundGradient(isDaytime)),
       child: Scaffold(
         backgroundColor: Colors.transparent,
+        // لا حقول كتابة في الصفحات نفسها؛ لوحة المفاتيح تخصّ الأوراق المنبثقة فوقها.
+        resizeToAvoidBottomInset: false,
         appBar: AppBar(
+          toolbarHeight: 48,
+          centerTitle: true,
+          title: title == null
+              ? null
+              : Text(title,
+                  style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.gold)),
           backgroundColor: Colors.transparent,
           elevation: 0,
           scrolledUnderElevation: 0,
@@ -172,6 +191,7 @@ class _MainShellState extends ConsumerState<MainShell>
           ),
         ),
         bottomNavigationBar: NavigationBar(
+          height: 64,
           backgroundColor: AppColors.surface.withValues(alpha: 0.92),
           selectedIndex: _index,
           onDestinationSelected: (i) => _pageController.jumpToPage(i),

@@ -13,6 +13,9 @@ class AppColors {
   static const surface = Color(0xFF141A33);
   static const onDark = Color(0xFFF2E9D8);
   static const muted = Color(0xFF9AA3B8);
+
+  /// تمييز اقتراب الصلاة — بعيد عن الذهبي كي يلفت بين بقية البطاقات.
+  static const alert = Color(0xFFFF7A5C);
 }
 
 /// تدرّجا الخلفية (نهار/ليل) ثابتان — يُنشآن مرة واحدة بدل كل إعادة بناء.

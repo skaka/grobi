@@ -13,7 +13,7 @@ const _mag = 'dev.fluttercommunity.plus/sensors/magnetometer';
 
 void main() {
   late Map<String, List<String>> calls; // قناة ← [listen, cancel, ...]
-  late List<Object?> orientations; // آخر طلبات تثبيت الاتجاه
+  late List<Object?> orientations; // طلبات تغيير اتجاه الشاشة
 
   TestDefaultBinaryMessenger messenger() =>
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -54,7 +54,7 @@ void main() {
 
   Future<ProviderContainer> pumpQibla(WidgetTester tester) async {
     await tester.pumpWidget(
-        ProviderScope(child: localizedApp(const QiblaScreen())));
+        ProviderScope(child: localizedApp(const Scaffold(body: QiblaScreen()))));
     await tester.pump();
     return ProviderScope.containerOf(tester.element(find.byType(QiblaScreen)));
   }
@@ -69,13 +69,11 @@ void main() {
     await tester.pump();
     expect(calls[_accel], ['listen']);
     expect(calls[_mag], ['listen']);
-    expect(orientations.last, ['DeviceOrientation.portraitUp']);
 
     container.read(activeTabProvider.notifier).state = 0;
     await tester.pump();
     expect(calls[_accel], ['listen', 'cancel']);
     expect(calls[_mag], ['listen', 'cancel']);
-    expect(orientations.last, isEmpty, reason: 'يُحرَّر الاتجاه');
 
     // في الخلفية والتبويب ظاهر: توقّف ثم استئناف.
     container.read(activeTabProvider.notifier).state = kQiblaTabIndex;
@@ -90,6 +88,10 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
     expect(calls[_mag]!.last, 'listen');
+
+    // القفل العمودي عام (main): الصفحة لا تلمسه، وإلا عاد الوضع الأفقي بعد مغادرتها.
+    await tester.pumpWidget(const SizedBox());
+    expect(orientations, isEmpty);
   });
 
   testWidgets('الشمال حقيقي بالانحراف، وتلميح المعايرة عند التشويش',

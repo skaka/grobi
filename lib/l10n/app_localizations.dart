@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -247,6 +244,24 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'الصلاة القادمة: {name}'**
   String nextPrayer(String name);
+
+  /// No description provided for @nextPrayerLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الصلاة القادمة'**
+  String get nextPrayerLabel;
+
+  /// No description provided for @prayerSoon.
+  ///
+  /// In ar, this message translates to:
+  /// **'اقتربت الصلاة'**
+  String get prayerSoon;
+
+  /// No description provided for @prayerRemaining.
+  ///
+  /// In ar, this message translates to:
+  /// **'المتبقي: {duration}'**
+  String prayerRemaining(String duration);
 
   /// No description provided for @colGhuroubi.
   ///

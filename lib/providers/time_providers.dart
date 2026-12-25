@@ -5,6 +5,7 @@ import 'package:hijri/hijri_calendar.dart';
 
 import '../core/date_utils.dart';
 import '../core/ghuroubi_date.dart';
+import '../core/next_prayer.dart';
 import '../core/prayer_service.dart';
 import '../core/solar_time.dart';
 import '../core/umm_alqura_corrections.dart';
@@ -142,5 +143,18 @@ final ghuroubiNowProvider = Provider.autoDispose<GhuroubiNow>((ref) {
     solar: solar,
     today: day.today,
     nextSunset: day.nextSunset,
+  );
+});
+
+/// الصلاة القادمة — مرجع واحد لصفحتي الساعة والمواقيت. تُفحص كل ثانية كي تنتقل لحظة
+/// دخول الوقت، ولا يُعاد بناء من يراقبها إلا حين تتغيّر الصلاة فعلاً.
+final nextPrayerProvider = Provider.autoDispose<NextPrayer>((ref) {
+  final now = ref.watch(secondTickerProvider);
+  final today0 = dateOnly(now);
+  return nextPrayerAt(
+    now,
+    yesterday: ref.watch(prayerDayProvider(addDays(today0, -1))),
+    today: ref.watch(prayerDayProvider(today0)),
+    tomorrow: ref.watch(prayerDayProvider(addDays(today0, 1))),
   );
 });

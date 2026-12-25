@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/format_utils.dart';
-import '../core/ghuroubi_clock.dart';
+import '../core/next_prayer.dart';
 import '../core/solar_time.dart';
 import '../l10n/l10n.dart';
 import '../models/day_times.dart';
@@ -23,6 +23,9 @@ class PrayerTile extends StatelessWidget {
   final bool isCurrent;
   final bool isNext;
 
+  /// هوامش أقل حين تتقاسم الصفوف ارتفاع الشاشة (صفحة المواقيت).
+  final bool dense;
+
   const PrayerTile({
     super.key,
     required this.kind,
@@ -32,25 +35,20 @@ class PrayerTile extends StatelessWidget {
     required this.yesterdayMaghrib,
     this.isCurrent = false,
     this.isNext = false,
+    this.dense = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final solar = solarTime(time, longitude);
 
-    // الوقت الغروبي: المنقضي منذ الغروب السابق (المغرب نفسه = ١٢:٠٠).
-    final lastSunset =
-        time.isBefore(todayMaghrib) ? yesterdayMaghrib : todayMaghrib;
-    final ghuroubi = GhuroubiClock(
-      sinceSunset: time.difference(lastSunset),
-      untilNextSunset: Duration.zero,
-      isDaytime: false,
-    );
+    final ghuroubi = ghuroubiTimeOf(time,
+        yesterdayMaghrib: yesterdayMaghrib, todayMaghrib: todayMaghrib);
 
     final highlight = isCurrent || isNext;
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      margin: EdgeInsets.symmetric(vertical: dense ? 3 : 4),
+      padding: EdgeInsets.symmetric(horizontal: 14, vertical: dense ? 4 : 12),
       decoration: BoxDecoration(
         color: highlight
             ? AppColors.gold.withValues(alpha: 0.18)
@@ -90,7 +88,7 @@ class PrayerTile extends StatelessWidget {
           ),
           Expanded(
               flex: 2,
-              child: _col(context.l10n.colGhuroubi, localDigits(ghuroubi.format()))),
+              child: _col(context.l10n.colGhuroubi, localDigits(ghuroubi))),
           Expanded(
               flex: 2,
               child: _col(context.l10n.colZawali,
@@ -103,6 +101,7 @@ class PrayerTile extends StatelessWidget {
 
   Widget _col(String label, String value) {
     return Column(
+      mainAxisSize: MainAxisSize.min, // يتوسّط الصف مهما ارتفع
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(label, style: const TextStyle(fontSize: 10, color: AppColors.muted)),

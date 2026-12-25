@@ -21,29 +21,33 @@ class GhuroubiFace extends StatelessWidget {
         child: CustomPaint(
           painter: _FacePainter(clock),
           child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  clock.isDaytime ? Icons.wb_sunny : Icons.nightlight_round,
-                  color: AppColors.gold,
-                  size: 30,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  clock.format(),
-                  style: const TextStyle(
-                    fontSize: 56,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.onDark,
-                    height: 1.0,
+            // القرص يكبر مع الشاشة أصلاً؛ تكبير الخط فوق ذلك يُلامس الحلقة.
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.15,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    clock.isDaytime ? Icons.wb_sunny : Icons.nightlight_round,
+                    color: AppColors.gold,
+                    size: 30,
                   ),
-                ),
-                Text(
-                  clock.isDaytime ? context.l10n.faceDay : context.l10n.faceNight,
-                  style: const TextStyle(fontSize: 18, color: AppColors.gold),
-                ),
-              ],
+                  const SizedBox(height: 6),
+                  Text(
+                    clock.format(),
+                    style: const TextStyle(
+                      fontSize: 56,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.onDark,
+                      height: 1.0,
+                    ),
+                  ),
+                  Text(
+                    clock.isDaytime ? context.l10n.faceDay : context.l10n.faceNight,
+                    style: const TextStyle(fontSize: 18, color: AppColors.gold),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

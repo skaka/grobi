@@ -46,6 +46,16 @@
       }
     }
   },
+  "nextPrayerLabel": "الصلاة القادمة",
+  "prayerSoon": "اقتربت الصلاة",
+  "prayerRemaining": "المتبقي: {duration}",
+  "@prayerRemaining": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
   "colGhuroubi": "غروبي",
   "colZawali": "زوالي",
   "colCivil": "مدني",
