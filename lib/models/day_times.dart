@@ -1,9 +1,10 @@
-/// أنواع الأوقات اليومية (الصلوات الخمس + الشروق).
-enum PrayerKind { fajr, sunrise, dhuhr, asr, maghrib, isha }
+/// أنواع الأوقات اليومية (الصلوات الخمس + الشروق + منتصف الليل الشرعي).
+enum PrayerKind { fajr, sunrise, dhuhr, asr, maghrib, isha, midnight }
 
 extension PrayerKindName on PrayerKind {
-  /// هل هو صلاة مفروضة (لأغراض العدّاد التنازلي)؟ الشروق ليس صلاة.
-  bool get isSalah => this != PrayerKind.sunrise;
+  /// هل هو صلاة مفروضة (لأغراض العدّاد التنازلي)؟ الشروق ومنتصف الليل ليسا صلاة.
+  bool get isSalah =>
+      this != PrayerKind.sunrise && this != PrayerKind.midnight;
 }
 
 /// مواقيت يوم واحد بعد تصحيح الارتفاع (كلها بتوقيت الجهاز المحلي).
@@ -16,6 +17,10 @@ class DayTimes {
   final DateTime maghrib;
   final DateTime isha;
 
+  /// منتصف الليل الشرعي: منتصف ما بين غروب هذا اليوم وفجر الغد. قد يقع بعد 12
+  /// ليلاً، أي في التاريخ التالي.
+  final DateTime midnight;
+
   const DayTimes({
     required this.fajr,
     required this.sunrise,
@@ -23,6 +28,7 @@ class DayTimes {
     required this.asr,
     required this.maghrib,
     required this.isha,
+    required this.midnight,
   });
 
   DateTime timeOf(PrayerKind kind) {
@@ -39,6 +45,8 @@ class DayTimes {
         return maghrib;
       case PrayerKind.isha:
         return isha;
+      case PrayerKind.midnight:
+        return midnight;
     }
   }
 
@@ -50,5 +58,6 @@ class DayTimes {
         MapEntry(PrayerKind.asr, asr),
         MapEntry(PrayerKind.maghrib, maghrib),
         MapEntry(PrayerKind.isha, isha),
+        MapEntry(PrayerKind.midnight, midnight),
       ];
 }

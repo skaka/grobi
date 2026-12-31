@@ -146,7 +146,7 @@ abstract class AppLocalizations {
   /// No description provided for @locationRationaleBody.
   ///
   /// In ar, this message translates to:
-  /// **'يحسب التطبيق مواقيت الصلاة ووقت الغروب واتجاه القبلة لموقعك بالضبط. يبقى موقعك على جهازك ولا يُرسَل إلى أي خادم.\n\nويمكنك بدلاً من ذلك اختيار مدينتك يدوياً.'**
+  /// **'يحسب التطبيق مواقيت الصلاة ووقت الغروب واتجاه القبلة لموقعك وارتفاعك. اختر الموقع «الدقيق» كي يُقاس الارتفاع. يبقى موقعك على جهازك ولا يُرسَل إلى أي خادم.\n\nويمكنك بدلاً من ذلك اختيار مدينتك يدوياً.'**
   String get locationRationaleBody;
 
   /// No description provided for @notNow.
@@ -173,11 +173,11 @@ abstract class AppLocalizations {
   /// **'التوقيت الزوالي'**
   String get solarTime;
 
-  /// No description provided for @civilTime.
+  /// No description provided for @timeNow.
   ///
   /// In ar, this message translates to:
-  /// **'التوقيت المدني'**
-  String get civilTime;
+  /// **'الوقت الآن'**
+  String get timeNow;
 
   /// No description provided for @untilNextSunset.
   ///
@@ -275,12 +275,6 @@ abstract class AppLocalizations {
   /// **'زوالي'**
   String get colZawali;
 
-  /// No description provided for @colCivil.
-  ///
-  /// In ar, this message translates to:
-  /// **'مدني'**
-  String get colCivil;
-
   /// No description provided for @prayerFajr.
   ///
   /// In ar, this message translates to:
@@ -316,6 +310,12 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'العشاء'**
   String get prayerIsha;
+
+  /// No description provided for @islamicMidnight.
+  ///
+  /// In ar, this message translates to:
+  /// **'منتصف الليل'**
+  String get islamicMidnight;
 
   /// No description provided for @qiblaTitle.
   ///
@@ -634,6 +634,132 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'متقدّم'**
   String get sectionAdvanced;
+
+  /// No description provided for @autoHeightTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'أخذ الارتفاع من الجوال'**
+  String get autoHeightTitle;
+
+  /// No description provided for @autoHeightDescription.
+  ///
+  /// In ar, this message translates to:
+  /// **'يقيس GPS ارتفاعك عن سطح البحر ويُدخله في الغروب والشروق، فيتأخّر المغرب ويتقدّم الشروق عن تقويم أم القرى.'**
+  String get autoHeightDescription;
+
+  /// No description provided for @autoHeightMeasuring.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ القياس… الأفضل في مكان مكشوف.'**
+  String get autoHeightMeasuring;
+
+  /// No description provided for @autoHeightValue.
+  ///
+  /// In ar, this message translates to:
+  /// **'{height} م فوق سطح البحر (±{accuracy} م)'**
+  String autoHeightValue(String height, String accuracy);
+
+  /// No description provided for @autoHeightEffect.
+  ///
+  /// In ar, this message translates to:
+  /// **'يؤخّر المغرب ويقدّم الشروق نحو {minutes} د.'**
+  String autoHeightEffect(String minutes);
+
+  /// No description provided for @autoHeightHorizonNote.
+  ///
+  /// In ar, this message translates to:
+  /// **'في مدينة مستوية مرتفعة كالرياض يكون الأفق بمستوى المدينة، فيزيد هذا التأخير على الغروب المرئي.'**
+  String get autoHeightHorizonNote;
+
+  /// No description provided for @autoHeightNeedsGps.
+  ///
+  /// In ar, this message translates to:
+  /// **'يحتاج موقعك من GPS، والموقع الحالي ليس منه.'**
+  String get autoHeightNeedsGps;
+
+  /// No description provided for @autoHeightNeedsPrecise.
+  ///
+  /// In ar, this message translates to:
+  /// **'يحتاج إذن الموقع «الدقيق». اسمح به ثم أعد القياس.'**
+  String get autoHeightNeedsPrecise;
+
+  /// No description provided for @autoHeightGpsOff.
+  ///
+  /// In ar, this message translates to:
+  /// **'خدمة الموقع متوقّفة. فعّلها ثم أعد القياس.'**
+  String get autoHeightGpsOff;
+
+  /// No description provided for @autoHeightNoFix.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر القياس. جرّب في مكان مكشوف.'**
+  String get autoHeightNoFix;
+
+  /// No description provided for @autoHeightUnsupported.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا الجهاز لا يوفّر الارتفاع.'**
+  String get autoHeightUnsupported;
+
+  /// No description provided for @autoHeightRemeasure.
+  ///
+  /// In ar, this message translates to:
+  /// **'إعادة القياس'**
+  String get autoHeightRemeasure;
+
+  /// No description provided for @heightApplied.
+  ///
+  /// In ar, this message translates to:
+  /// **'الارتفاع {height} م، يؤخّر المغرب {minutes} د'**
+  String heightApplied(String height, String minutes);
+
+  /// No description provided for @heightOff.
+  ///
+  /// In ar, this message translates to:
+  /// **'المواقيت محسوبة بلا ارتفاع'**
+  String get heightOff;
+
+  /// No description provided for @heightMeasuring.
+  ///
+  /// In ar, this message translates to:
+  /// **'جارٍ قياس الارتفاع…'**
+  String get heightMeasuring;
+
+  /// No description provided for @heightMissing.
+  ///
+  /// In ar, this message translates to:
+  /// **'بلا ارتفاع: {reason}'**
+  String heightMissing(String reason);
+
+  /// No description provided for @heightMeasure.
+  ///
+  /// In ar, this message translates to:
+  /// **'قياس'**
+  String get heightMeasure;
+
+  /// No description provided for @heightCancel.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء'**
+  String get heightCancel;
+
+  /// No description provided for @heightUse.
+  ///
+  /// In ar, this message translates to:
+  /// **'احتساب'**
+  String get heightUse;
+
+  /// No description provided for @showSolarTimeTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'إظهار التوقيت الزوالي'**
+  String get showSolarTimeTitle;
+
+  /// No description provided for @showSolarTimeDescription.
+  ///
+  /// In ar, this message translates to:
+  /// **'وقت الشمس في موقعك (١٢:٠٠ عند الزوال). للاطّلاع فقط، ولا يغيّر المواقيت.'**
+  String get showSolarTimeDescription;
 
   /// No description provided for @horizonTitle.
   ///

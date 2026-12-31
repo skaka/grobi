@@ -9,6 +9,7 @@ DayTimes _day(int day) => DayTimes(
       asr: DateTime(2026, 1, day, 15, 20),
       maghrib: DateTime(2026, 1, day, 17, 30),
       isha: DateTime(2026, 1, day, 19, 0),
+      midnight: DateTime(2026, 1, day, 23, 30),
     );
 
 NextPrayer _at(int h, int m, [int s = 0]) => nextPrayerAt(
@@ -25,6 +26,11 @@ void main() {
     expect(_at(13, 0).kind, PrayerKind.asr);
     expect(_at(16, 0).kind, PrayerKind.maghrib);
     expect(_at(18, 0).kind, PrayerKind.isha);
+  });
+
+  test('منتصف الليل ليس صلاة: بعد العشاء ينتظر الفجر لا منتصف الليل', () {
+    expect(_at(23, 0).kind, PrayerKind.fajr);
+    expect(_day(10).ordered.last.key, PrayerKind.midnight);
   });
 
   test('بعد العشاء ⇒ فجر الغد، ووقته الغروبي من مغرب اليوم', () {

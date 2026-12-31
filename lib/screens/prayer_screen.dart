@@ -6,9 +6,11 @@ import '../core/format_utils.dart';
 import '../core/next_prayer.dart';
 import '../l10n/l10n.dart';
 import '../providers/location_provider.dart';
+import '../providers/settings_provider.dart';
 import '../providers/time_providers.dart';
 import '../theme.dart';
 import '../widgets/fit_page.dart';
+import '../widgets/height_bar.dart';
 import '../widgets/prayer_tile.dart';
 
 class PrayerScreen extends ConsumerWidget {
@@ -22,6 +24,8 @@ class PrayerScreen extends ConsumerWidget {
     final today = ref.watch(prayerDayProvider(today0));
     final yesterday = ref.watch(prayerDayProvider(addDays(today0, -1)));
     final loc = ref.watch(locationProvider);
+    final showSolar =
+        ref.watch(settingsProvider.select((s) => s.showSolarTime));
     final next = ref.watch(nextPrayerProvider);
 
     return FitPage(
@@ -31,14 +35,16 @@ class PrayerScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _PrayerCountdown(next),
-            const SizedBox(height: 6),
+            const SizedBox(height: 2),
+            const HeightBar(),
+            const SizedBox(height: 2),
             // الصفوف تتقاسم بقية الشاشة بالتساوي.
             for (final entry in today.ordered)
               Expanded(
                 child: PrayerTile(
                   kind: entry.key,
                   time: entry.value,
-                  longitude: loc.longitude,
+                  solarLongitude: showSolar ? loc.longitude : null,
                   todayMaghrib: today.maghrib,
                   yesterdayMaghrib: yesterday.maghrib,
                   isNext:

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,12 +22,15 @@ class LocationNotifier extends Notifier<LocationData> {
   static const _kPermissionAsked = 'location.permissionAsked';
 
   late Future<void> _ready;
+  StreamSubscription<Position>? _movement;
+  bool _foreground = true;
 
   /// يكتمل بعد تحميل الموقع المخزّن ومحاولة GPS الصامتة الأولى.
   Future<void> get ready => _ready;
 
   @override
   LocationData build() {
+    ref.onDispose(() => _movement?.cancel());
     _ready = _init();
     return LocationData.fallback; // حتى يصل المخزّن/GPS
   }
@@ -91,34 +95,88 @@ class LocationNotifier extends Notifier<LocationData> {
         return GpsResult.denied;
       }
 
-      final pos = await _currentPosition();
-      if (pos == null) return GpsResult.unavailable;
-      state = LocationData(
-        latitude: pos.latitude,
-        longitude: pos.longitude,
-        altitude: pos.altitude,
-        source: LocationSource.gps,
-      );
-      await _save();
-      return GpsResult.ok;
+      final accuracy = await _accuracy();
+      try {
+        final pos = await _currentPosition(accuracy);
+        if (pos == null) return GpsResult.unavailable;
+        // اختار المستخدم مدينة أثناء انتظار تحديث تلقائي: اختياره أولى.
+        if (!request && state.isManual) return GpsResult.unavailable;
+        await _apply(pos);
+        return GpsResult.ok;
+      } finally {
+        if (!state.isManual) _watchMovement(accuracy);
+      }
     } catch (_) {
       // منصّة غير مدعومة أو مهلة/خطأ — نُبقي الموقع المخزّن/الافتراضي.
       return GpsResult.unavailable;
     }
   }
 
-  /// الموقع الحالي بدقّة تناسب الإذن الممنوح. من منح «الموقع التقريبي» فقط لا يصله
-  /// إصلاح عالي الدقّة أبداً (يفشل بعد المهلة ويبقى على الافتراضي)، فنطلب دقّة
-  /// منخفضة (مستوى المدينة يكفي: كل كيلومتر ≈ ثانيتين إلى أربع في المواقيت). وعند
-  /// انقضاء المهلة (داخل مبنى مثلاً) نكتفي بآخر موقع معروف للجهاز.
-  Future<Position?> _currentPosition() async {
-    var accuracy = LocationAccuracy.medium;
+  Future<void> _apply(Position pos) {
+    state = LocationData(
+      latitude: pos.latitude,
+      longitude: pos.longitude,
+      altitude: pos.altitude,
+      source: LocationSource.gps,
+    );
+    return _save();
+  }
+
+  /// يتابع الحركة والتطبيق مفتوح، ويحدّث الموقع قبل أن يبتعد [kRefreshDistanceMeters].
+  void _watchMovement(LocationAccuracy accuracy) {
+    if (_movement != null || !_foreground) return;
+    // النظام يُبلغ كل [step] ونحن نقرّر: لو تركنا له المسافة كلها لقاسها من أول حدث
+    // لا من الموقع المحفوظ، فيضيع الحدث لفرق أمتار ويتأخّر التحديث إلى ضعفها.
+    const step = 500;
+    _movement = Geolocator.getPositionStream(
+      locationSettings: defaultTargetPlatform == TargetPlatform.android
+          ? AndroidSettings(
+              accuracy: accuracy,
+              distanceFilter: step,
+              // 15 ثانية = 500 م بسرعة الطريق؛ الافتراضي (5 ثوانٍ) يستنزف.
+              intervalDuration: const Duration(seconds: 15))
+          : LocationSettings(accuracy: accuracy, distanceFilter: step),
+    ).listen((pos) {
+      if (state.isManual ||
+          (!state.isFallback &&
+              Geolocator.distanceBetween(state.latitude, state.longitude,
+                      pos.latitude, pos.longitude) <
+                  kRefreshDistanceMeters - step)) {
+        return;
+      }
+      _apply(pos);
+    }, onError: (Object _) => _stopWatching());
+  }
+
+  void _stopWatching() {
+    _movement?.cancel();
+    _movement = null;
+  }
+
+  /// التطبيق صار في الخلفية: لا متابعة للموقع إلا وهو مفتوح.
+  void onBackground() {
+    _foreground = false;
+    _stopWatching();
+  }
+
+  /// عاد التطبيق للواجهة. المتابعة تُستأنف مع أول [refreshFromGps].
+  void onForeground() => _foreground = true;
+
+  /// الدقّة المناسبة للإذن الممنوح. من منح «الموقع التقريبي» فقط لا يصله إصلاح عالي
+  /// الدقّة أبداً (يفشل بعد المهلة ويبقى على الافتراضي)، فنطلب دقّة منخفضة (مستوى
+  /// المدينة يكفي: كل كيلومتر ≈ ثانيتين إلى أربع في المواقيت).
+  Future<LocationAccuracy> _accuracy() async {
     try {
       if (await Geolocator.getLocationAccuracy() ==
           LocationAccuracyStatus.reduced) {
-        accuracy = LocationAccuracy.low;
+        return LocationAccuracy.low;
       }
     } catch (_) {/* منصّة لا تُميّز الدقّة — نُبقي المتوسّطة */}
+    return LocationAccuracy.medium;
+  }
+
+  /// الموقع الحالي. عند انقضاء المهلة (داخل مبنى مثلاً) نكتفي بآخر موقع معروف للجهاز.
+  Future<Position?> _currentPosition(LocationAccuracy accuracy) async {
     try {
       return await Geolocator.getCurrentPosition(
         locationSettings: LocationSettings(
@@ -134,6 +192,7 @@ class LocationNotifier extends Notifier<LocationData> {
   /// تعيين موقع يدوي (مدينة من القائمة أو إحداثيات) — يُلغي الاعتماد على GPS
   /// حتى يطلبه المستخدم ثانيةً.
   void setManual(double latitude, double longitude, {String? cityId}) {
+    _stopWatching();
     state = LocationData(
       latitude: latitude,
       longitude: longitude,

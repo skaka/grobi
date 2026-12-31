@@ -10,6 +10,8 @@ class SettingsNotifier extends Notifier<AppSettings> {
   static const _kMethod = 'settings.method';
   static const _kHijriAdjust = 'settings.hijriAdjust';
   static const _kHorizonHeight = 'settings.horizonHeight';
+  static const _kAutoHeight = 'settings.autoHeight';
+  static const _kShowSolarTime = 'settings.showSolarTime';
   // مفتاح قديم: «ارتفاع يدوي» كان يُطبَّق ارتفاعَ مدينة كاملاً فيؤخّر المغرب عن
   // الجداول الرسمية. لا يُرحَّل إلى [_kHorizonHeight] (معنى مختلف) بل يُحذف.
   static const _kLegacyManualAltitude = 'settings.manualAltitude';
@@ -37,10 +39,14 @@ class SettingsNotifier extends Notifier<AppSettings> {
       (m) => m.name == methodName,
       orElse: () => CalculationMethod.umm_al_qura,
     );
+    final horizonHeight = p.getDouble(_kHorizonHeight) ?? 0;
     state = AppSettings(
       method: method,
       hijriAdjust: p.getInt(_kHijriAdjust) ?? 0,
-      horizonHeight: p.getDouble(_kHorizonHeight) ?? 0,
+      horizonHeight: horizonHeight,
+      // مفعّل افتراضياً، إلا لمن أدخل ارتفاعه يدوياً قبل وجود هذا الخيار.
+      autoHeight: p.getBool(_kAutoHeight) ?? horizonHeight == 0,
+      showSolarTime: p.getBool(_kShowSolarTime) ?? false,
       countryCode: p.getString(_kCountryCode),
       languageCode: p.getString(_kLanguage),
     );
@@ -56,6 +62,8 @@ class SettingsNotifier extends Notifier<AppSettings> {
     await p.setString(_kMethod, state.method.name);
     await p.setInt(_kHijriAdjust, state.hijriAdjust);
     await p.setDouble(_kHorizonHeight, state.horizonHeight);
+    await p.setBool(_kAutoHeight, state.autoHeight);
+    await p.setBool(_kShowSolarTime, state.showSolarTime);
     final country = state.countryCode;
     if (country == null) {
       await p.remove(_kCountryCode);
@@ -83,6 +91,23 @@ class SettingsNotifier extends Notifier<AppSettings> {
   /// ارتفاع الراصد فوق الأفق المحيط (متر، 0 = بلا تصحيح). يُحصر في مدى معقول.
   void setHorizonHeight(double meters) {
     state = state.copyWith(horizonHeight: meters.clamp(0, 3000).toDouble());
+    _save();
+  }
+
+  /// خذ الارتفاع من الجوال (الارتفاع اليدوي يبقى محفوظاً لحين إيقافه).
+  void setAutoHeight(bool enabled) {
+    state = state.copyWith(autoHeight: enabled);
+    _save();
+  }
+
+  void setShowSolarTime(bool shown) {
+    state = state.copyWith(showSolarTime: shown);
+    _save();
+  }
+
+  /// يلغي الارتفاع كله: من الجوال والمُدخَل يدوياً.
+  void cancelHeight() {
+    state = state.copyWith(autoHeight: false, horizonHeight: 0);
     _save();
   }
 

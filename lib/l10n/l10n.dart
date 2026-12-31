@@ -33,6 +33,8 @@ String prayerName(PrayerKind kind) {
       return t.prayerMaghrib;
     case PrayerKind.isha:
       return t.prayerIsha;
+    case PrayerKind.midnight:
+      return t.islamicMidnight;
   }
 }
 

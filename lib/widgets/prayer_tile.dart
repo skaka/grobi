@@ -7,17 +7,19 @@ import '../l10n/l10n.dart';
 import '../models/day_times.dart';
 import '../theme.dart';
 
-/// صف وقت واحد: الاسم + ثلاثة أعمدة (غروبي | زوالي | مدني)، مع تظليل الوقت
-/// الحالي/القادم.
+/// صف وقت واحد: الاسم، ثم الغروبي بخط صغير، ثم **الوقت** كبيراً بلا اسم، مع تظليل
+/// الوقت الحالي/القادم.
 ///
 /// - **غروبي**: توقيت التطبيق المعتمد على الغروب (المغرب = ١٢:٠٠، يُحسب من
 ///   الغروب السابق: [yesterdayMaghrib] لأوقات النهار و[todayMaghrib] لِما بعده).
-/// - **زوالي**: التوقيت الشمسي الحقيقي (الزوال = ١٢:٠٠) من خط الطول.
-/// - **مدني**: وقت ساعة الجهاز المعروف.
+/// - **الوقت**: ساعة الجهاز المعروفة؛ هي المعتاد فلا تحتاج اسماً («مدني» لم تُفهم).
+/// - **زوالي** (إن فُعِّل من الإعدادات): التوقيت الشمسي الحقيقي (الزوال = ١٢:٠٠).
 class PrayerTile extends StatelessWidget {
   final PrayerKind kind;
   final DateTime time;
-  final double longitude;
+
+  /// خط الطول لعمود التوقيت الزوالي؛ null = العمود مخفي.
+  final double? solarLongitude;
   final DateTime todayMaghrib;
   final DateTime yesterdayMaghrib;
   final bool isCurrent;
@@ -30,7 +32,7 @@ class PrayerTile extends StatelessWidget {
     super.key,
     required this.kind,
     required this.time,
-    required this.longitude,
+    this.solarLongitude,
     required this.todayMaghrib,
     required this.yesterdayMaghrib,
     this.isCurrent = false,
@@ -40,7 +42,8 @@ class PrayerTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final solar = solarTime(time, longitude);
+    final longitude = solarLongitude;
+    final solar = longitude == null ? null : solarTime(time, longitude);
 
     final ghuroubi = ghuroubiTimeOf(time,
         yesterdayMaghrib: yesterdayMaghrib, todayMaghrib: todayMaghrib);
@@ -67,14 +70,19 @@ class PrayerTile extends StatelessWidget {
             flex: 3,
             child: Row(
               children: [
+                // «منتصف الليل» أطول من عموده في الشاشات الضيقة: يصغر ولا يُقصّ.
                 Flexible(
-                  child: Text(
-                    prayerName(kind),
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: highlight ? FontWeight.w700 : FontWeight.w500,
-                      color: AppColors.onDark,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      prayerName(kind),
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight:
+                            highlight ? FontWeight.w700 : FontWeight.w500,
+                        color: AppColors.onDark,
+                      ),
                     ),
                   ),
                 ),
@@ -89,11 +97,23 @@ class PrayerTile extends StatelessWidget {
           Expanded(
               flex: 2,
               child: _col(context.l10n.colGhuroubi, localDigits(ghuroubi))),
+          if (solar != null)
+            Expanded(
+                flex: 2,
+                child: _col(context.l10n.colZawali,
+                    fmt12FromHm(solar.hour, solar.minute))),
           Expanded(
-              flex: 2,
-              child: _col(context.l10n.colZawali,
-                  fmt12FromHm(solar.hour, solar.minute))),
-          Expanded(flex: 2, child: _col(context.l10n.colCivil, fmt12(time))),
+            flex: 3,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerEnd,
+              child: Text(fmt12(time),
+                  style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.onDark)),
+            ),
+          ),
         ],
       ),
     );

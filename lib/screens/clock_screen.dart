@@ -8,6 +8,7 @@ import '../models/day_times.dart';
 import '../models/ghuroubi_now.dart';
 import '../models/location_data.dart';
 import '../providers/location_provider.dart';
+import '../providers/settings_provider.dart';
 import '../providers/time_providers.dart';
 import '../theme.dart';
 import '../widgets/fit_page.dart';
@@ -25,6 +26,8 @@ class ClockScreen extends ConsumerWidget {
     // قبل المغرب عدّاد البطاقة هو نفسه عدّاد الغروب، فلا نكرّر الرقم.
     final maghribNext = ref.watch(
         nextPrayerProvider.select((n) => n.kind == PrayerKind.maghrib));
+    final showSolar =
+        ref.watch(settingsProvider.select((s) => s.showSolarTime));
     final l10n = context.l10n;
 
     return FitPage(
@@ -43,7 +46,7 @@ class ClockScreen extends ConsumerWidget {
             ),
             if (!maghribNext) _SunsetCountdown(g.nextSunset),
             const NextPrayerCard(),
-            _solarAndCivil(l10n, g),
+            _timeNow(l10n, g, showSolar),
             _dates(g),
             _locationCard(context, loc),
           ],
@@ -52,21 +55,21 @@ class ClockScreen extends ConsumerWidget {
     );
   }
 
-  Widget _solarAndCivil(AppLocalizations l10n, GhuroubiNow g) {
+  Widget _timeNow(AppLocalizations l10n, GhuroubiNow g, bool showSolar) {
     return _card(
       child: Row(
         children: [
-          Expanded(
-            child: _stat(
-              l10n.solarTime,
-              fmt12FromHm(g.solar.hour, g.solar.minute),
-              big: true,
+          Expanded(child: _stat(l10n.timeNow, fmt12(g.now), big: true)),
+          if (showSolar) ...[
+            Container(
+                width: 1,
+                height: 36,
+                color: AppColors.muted.withValues(alpha: 0.3)),
+            Expanded(
+              child: _stat(
+                  l10n.solarTime, fmt12FromHm(g.solar.hour, g.solar.minute)),
             ),
-          ),
-          Container(width: 1, height: 36, color: AppColors.muted.withValues(alpha: 0.3)),
-          Expanded(
-            child: _stat(l10n.civilTime, fmt12(g.now)),
-          ),
+          ],
         ],
       ),
     );

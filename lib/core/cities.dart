@@ -22,7 +22,8 @@ class City {
 }
 
 const List<City> kCities = [
-  City('sa', 'riyadh', 'الرياض', 'Riyadh', 24.7136, 46.6753),
+  // إحداثيات الرياض في موقع تقويم أم القرى (ummulqura.org.sa).
+  City('sa', 'riyadh', 'الرياض', 'Riyadh', 24.67, 46.69),
   City('sa', 'jeddah', 'جدة', 'Jeddah', 21.4858, 39.1925),
   City('sa', 'mecca', 'مكة المكرمة', 'Mecca', 21.4225, 39.8262),
   City('sa', 'medina', 'المدينة المنورة', 'Medina', 24.4672, 39.6111),

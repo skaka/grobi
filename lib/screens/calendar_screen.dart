@@ -162,6 +162,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.surface,
+      // سبعة صفوف أطول من الحدّ الافتراضي (9/16 من الشاشة).
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -172,12 +175,14 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             final yesterdayTimes =
                 sheetRef.watch(prayerDayProvider(addDays(date, -1)));
             final lon = sheetRef.watch(locationProvider).longitude;
+            final showSolar = sheetRef
+                .watch(settingsProvider.select((s) => s.showSolarTime));
             final adjustments = sheetRef.watch(hijriAdjustmentsProvider);
             final manualAdjust =
                 sheetRef.watch(settingsProvider.select((s) => s.hijriAdjust));
             final hijri =
                 correctedHijri(date, adjustments, manualAdjust: manualAdjust);
-            return Padding(
+            return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -197,7 +202,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     PrayerTile(
                       kind: entry.key,
                       time: entry.value,
-                      longitude: lon,
+                      solarLongitude: showSolar ? lon : null,
                       todayMaghrib: times.maghrib,
                       yesterdayMaghrib: yesterdayTimes.maghrib,
                     ),

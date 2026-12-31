@@ -34,7 +34,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locationRationaleBody =>
-      'The app calculates prayer times, sunset and the Qibla direction for your exact location. Your location stays on your device and is never sent to any server.\n\nYou can pick your city manually instead.';
+      'The app calculates prayer times, sunset and the Qibla direction for your location and height. Choose the “precise” location so your height can be measured. Your location stays on your device and is never sent to any server.\n\nYou can pick your city manually instead.';
 
   @override
   String get notNow => 'Not now';
@@ -49,7 +49,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get solarTime => 'True solar time';
 
   @override
-  String get civilTime => 'Civil time';
+  String get timeNow => 'Time now';
 
   @override
   String untilNextSunset(String duration) {
@@ -109,9 +109,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get colZawali => 'Solar';
 
   @override
-  String get colCivil => 'Civil';
-
-  @override
   String get prayerFajr => 'Fajr';
 
   @override
@@ -128,6 +125,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get prayerIsha => 'Isha';
+
+  @override
+  String get islamicMidnight => 'Midnight';
 
   @override
   String get qiblaTitle => 'Qibla';
@@ -314,6 +314,83 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sectionAdvanced => 'Advanced';
+
+  @override
+  String get autoHeightTitle => 'Take height from the phone';
+
+  @override
+  String get autoHeightDescription =>
+      'GPS measures your height above sea level and applies it to sunset and sunrise, so Maghrib is later and sunrise earlier than Umm al-Qura.';
+
+  @override
+  String get autoHeightMeasuring => 'Measuring… works best in the open.';
+
+  @override
+  String autoHeightValue(String height, String accuracy) {
+    return '$height m above sea level (±$accuracy m)';
+  }
+
+  @override
+  String autoHeightEffect(String minutes) {
+    return 'Delays Maghrib and advances sunrise by about $minutes min.';
+  }
+
+  @override
+  String get autoHeightHorizonNote =>
+      'In a flat high city such as Riyadh the horizon is at city level, so this delay goes beyond the visible sunset.';
+
+  @override
+  String get autoHeightNeedsGps =>
+      'Needs your GPS location; the current one is not from GPS.';
+
+  @override
+  String get autoHeightNeedsPrecise =>
+      'Needs the “precise” location permission. Allow it, then measure again.';
+
+  @override
+  String get autoHeightGpsOff =>
+      'Location is turned off. Turn it on, then measure again.';
+
+  @override
+  String get autoHeightNoFix => 'Could not measure. Try in the open.';
+
+  @override
+  String get autoHeightUnsupported => 'This device does not provide height.';
+
+  @override
+  String get autoHeightRemeasure => 'Measure again';
+
+  @override
+  String heightApplied(String height, String minutes) {
+    return 'Height $height m, Maghrib $minutes min later';
+  }
+
+  @override
+  String get heightOff => 'Calculated without height';
+
+  @override
+  String get heightMeasuring => 'Measuring height…';
+
+  @override
+  String heightMissing(String reason) {
+    return 'No height: $reason';
+  }
+
+  @override
+  String get heightMeasure => 'Measure';
+
+  @override
+  String get heightCancel => 'Turn off';
+
+  @override
+  String get heightUse => 'Turn on';
+
+  @override
+  String get showSolarTimeTitle => 'Show true solar time';
+
+  @override
+  String get showSolarTimeDescription =>
+      'Sun time at your location (12:00 at solar noon). For information only; prayer times do not change.';
 
   @override
   String get horizonTitle => 'Height above the surrounding horizon';

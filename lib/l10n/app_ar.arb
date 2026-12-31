@@ -8,12 +8,12 @@
   "tabEvents": "المناسبات",
   "settingsTooltip": "الإعدادات",
   "locationRationaleTitle": "موقعك لحساب المواقيت",
-  "locationRationaleBody": "يحسب التطبيق مواقيت الصلاة ووقت الغروب واتجاه القبلة لموقعك بالضبط. يبقى موقعك على جهازك ولا يُرسَل إلى أي خادم.\n\nويمكنك بدلاً من ذلك اختيار مدينتك يدوياً.",
+  "locationRationaleBody": "يحسب التطبيق مواقيت الصلاة ووقت الغروب واتجاه القبلة لموقعك وارتفاعك. اختر الموقع «الدقيق» كي يُقاس الارتفاع. يبقى موقعك على جهازك ولا يُرسَل إلى أي خادم.\n\nويمكنك بدلاً من ذلك اختيار مدينتك يدوياً.",
   "notNow": "ليس الآن",
   "pickCity": "اختيار مدينة",
   "allow": "السماح",
   "solarTime": "التوقيت الزوالي",
-  "civilTime": "التوقيت المدني",
+  "timeNow": "الوقت الآن",
   "untilNextSunset": "بقي للغروب القادم: {duration}",
   "@untilNextSunset": {
     "placeholders": {
@@ -58,13 +58,13 @@
   },
   "colGhuroubi": "غروبي",
   "colZawali": "زوالي",
-  "colCivil": "مدني",
   "prayerFajr": "الفجر",
   "prayerSunrise": "الشروق",
   "prayerDhuhr": "الظهر",
   "prayerAsr": "العصر",
   "prayerMaghrib": "المغرب",
   "prayerIsha": "العشاء",
+  "islamicMidnight": "منتصف الليل",
   "qiblaTitle": "القبلة",
   "noMagnetometer": "جهازك لا يحتوي حسّاساً مغناطيسياً للبوصلة، لذا نعرض اتجاه القبلة رقمياً (الشمال للأعلى).",
   "facingQibla": "أنت تواجه القبلة",
@@ -170,6 +170,49 @@
   "country": "الدولة",
   "choose": "اختر",
   "sectionAdvanced": "متقدّم",
+  "autoHeightTitle": "أخذ الارتفاع من الجوال",
+  "autoHeightDescription": "يقيس GPS ارتفاعك عن سطح البحر ويُدخله في الغروب والشروق، فيتأخّر المغرب ويتقدّم الشروق عن تقويم أم القرى.",
+  "autoHeightMeasuring": "جارٍ القياس… الأفضل في مكان مكشوف.",
+  "autoHeightValue": "{height} م فوق سطح البحر (±{accuracy} م)",
+  "@autoHeightValue": {
+    "placeholders": {
+      "height": {"type": "String"},
+      "accuracy": {"type": "String"}
+    }
+  },
+  "autoHeightEffect": "يؤخّر المغرب ويقدّم الشروق نحو {minutes} د.",
+  "@autoHeightEffect": {
+    "placeholders": {
+      "minutes": {"type": "String"}
+    }
+  },
+  "autoHeightHorizonNote": "في مدينة مستوية مرتفعة كالرياض يكون الأفق بمستوى المدينة، فيزيد هذا التأخير على الغروب المرئي.",
+  "autoHeightNeedsGps": "يحتاج موقعك من GPS، والموقع الحالي ليس منه.",
+  "autoHeightNeedsPrecise": "يحتاج إذن الموقع «الدقيق». اسمح به ثم أعد القياس.",
+  "autoHeightGpsOff": "خدمة الموقع متوقّفة. فعّلها ثم أعد القياس.",
+  "autoHeightNoFix": "تعذّر القياس. جرّب في مكان مكشوف.",
+  "autoHeightUnsupported": "هذا الجهاز لا يوفّر الارتفاع.",
+  "autoHeightRemeasure": "إعادة القياس",
+  "heightApplied": "الارتفاع {height} م، يؤخّر المغرب {minutes} د",
+  "@heightApplied": {
+    "placeholders": {
+      "height": {"type": "String"},
+      "minutes": {"type": "String"}
+    }
+  },
+  "heightOff": "المواقيت محسوبة بلا ارتفاع",
+  "heightMeasuring": "جارٍ قياس الارتفاع…",
+  "heightMissing": "بلا ارتفاع: {reason}",
+  "@heightMissing": {
+    "placeholders": {
+      "reason": {"type": "String"}
+    }
+  },
+  "heightMeasure": "قياس",
+  "heightCancel": "إلغاء",
+  "heightUse": "احتساب",
+  "showSolarTimeTitle": "إظهار التوقيت الزوالي",
+  "showSolarTimeDescription": "وقت الشمس في موقعك (١٢:٠٠ عند الزوال). للاطّلاع فقط، ولا يغيّر المواقيت.",
   "horizonTitle": "الارتفاع فوق الأفق المحيط",
   "horizonDescription": "لمن يطلّ على أفق منخفض (جبل فوق البحر). يؤخّر المغرب ويقدّم الشروق — اتركه معطّلاً لمطابقة أم القرى.",
   "off": "معطّل",

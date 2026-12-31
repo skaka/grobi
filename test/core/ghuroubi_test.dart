@@ -106,6 +106,7 @@ void main() {
           asr: DateTime(2026, 10, 1, 15, 20),
           maghrib: DateTime(2026, 10, 1, 18),
           isha: DateTime(2026, 10, 1, 19, 30),
+          midnight: DateTime(2026, 10, 1, 23, 20),
         );
 
     test('نهار الخميس ⇒ «الخميس»', () {

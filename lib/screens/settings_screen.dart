@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/countries.dart';
+import '../core/elevation.dart';
 import '../core/format_utils.dart';
 import '../core/prayer_service.dart';
 import '../l10n/l10n.dart';
+import '../models/app_settings.dart';
 import '../models/location_data.dart';
+import '../providers/altitude_provider.dart';
 import '../providers/announcements_provider.dart';
 import '../providers/countries_provider.dart';
 import '../providers/location_provider.dart';
@@ -14,6 +17,7 @@ import '../providers/settings_provider.dart';
 import '../providers/time_providers.dart';
 import '../services/fcm_service.dart';
 import '../theme.dart';
+import '../widgets/height_bar.dart';
 import '../widgets/location_picker.dart';
 import 'about_screen.dart';
 
@@ -64,7 +68,13 @@ class SettingsScreen extends ConsumerWidget {
                 _countryPicker(l10n, ref, settings.countryCode),
                 const SizedBox(height: 20),
                 _sectionTitle(l10n.sectionAdvanced),
-                _horizonControl(context, ref, settings.horizonHeight),
+                _autoHeight(l10n, ref, settings, loc),
+                if (!settings.autoHeight) ...[
+                  const SizedBox(height: 10),
+                  _horizonControl(context, ref, settings.horizonHeight),
+                ],
+                const SizedBox(height: 10),
+                _showSolarTime(l10n, ref, settings.showSolarTime),
                 const SizedBox(height: 20),
                 _sectionTitle(l10n.sectionInfo),
                 _aboutTile(context),
@@ -264,8 +274,136 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  /// ارتفاع الراصد **فوق الأفق المحيط** — لا ارتفاع المدينة. معطّل افتراضياً كي
-  /// تطابق المواقيت تقويم أم القرى الرسمي.
+  /// أخذ الارتفاع من GPS الجوال (مفعّل افتراضياً). نعرض القراءة وأثرها بالدقائق كي لا
+  /// يُفاجأ المستخدم بفرق المغرب عن أم القرى.
+  Widget _autoHeight(
+      AppLocalizations l10n, WidgetRef ref, AppSettings settings, LocationData loc) {
+    const muted = TextStyle(color: AppColors.muted, fontSize: 12);
+    final on = settings.autoHeight;
+    return _card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.height, color: AppColors.gold, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(l10n.autoHeightTitle,
+                    style:
+                        const TextStyle(color: AppColors.onDark, fontSize: 14)),
+              ),
+              Switch(
+                value: on,
+                onChanged: (enabled) => enabled
+                    ? ref.read(phoneAltitudeProvider.notifier).enable()
+                    : ref.read(settingsProvider.notifier).setAutoHeight(false),
+              ),
+            ],
+          ),
+          Text(l10n.autoHeightDescription, style: muted),
+          if (on) _autoHeightStatus(l10n, ref, loc),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+
+  Widget _autoHeightStatus(
+      AppLocalizations l10n, WidgetRef ref, LocationData loc) {
+    final altitude = ref.watch(phoneAltitudeProvider);
+    final height = ref.watch(effectiveHeightProvider);
+    final reading = altitude.reading;
+    final applies = reading != null && reading.appliesTo(loc);
+    final minutes =
+        elevationDeltaMinutes(loc.latitude, DateTime.now(), height);
+
+    final String status;
+    if (altitude.measuring) {
+      status = l10n.autoHeightMeasuring;
+    } else if (applies) {
+      status = l10n.autoHeightValue(localDigits('${reading.meters.round()}'),
+          localDigits('${reading.accuracy.round()}'));
+    } else {
+      status = altitudeProblem(l10n, altitude, loc);
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 8),
+              Text(status,
+                  style: const TextStyle(
+                      color: AppColors.gold,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700)),
+              if (applies && minutes > 0) ...[
+                Text(l10n.autoHeightEffect(
+                    localDigits(minutes.toStringAsFixed(1))),
+                    style:
+                        const TextStyle(color: AppColors.onDark, fontSize: 12)),
+                Text(l10n.autoHeightHorizonNote,
+                    style:
+                        const TextStyle(color: AppColors.muted, fontSize: 12)),
+              ],
+            ],
+          ),
+        ),
+        if (!loc.isManual)
+          altitude.measuring
+              ? const Padding(
+                  padding: EdgeInsets.all(14),
+                  child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2)),
+                )
+              : IconButton(
+                  tooltip: l10n.autoHeightRemeasure,
+                  onPressed: () => ref
+                      .read(phoneAltitudeProvider.notifier)
+                      .refresh(request: true),
+                  icon: const Icon(Icons.refresh, color: AppColors.gold),
+                ),
+      ],
+    );
+  }
+
+  /// التوقيت الزوالي مخفي افتراضياً: للاطّلاع فقط، ولا يدخل في أي حساب.
+  Widget _showSolarTime(AppLocalizations l10n, WidgetRef ref, bool shown) {
+    return _card(
+      child: Row(
+        children: [
+          const Icon(Icons.wb_sunny_outlined, color: AppColors.gold, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.showSolarTimeTitle,
+                    style:
+                        const TextStyle(color: AppColors.onDark, fontSize: 14)),
+                const SizedBox(height: 2),
+                Text(l10n.showSolarTimeDescription,
+                    style:
+                        const TextStyle(color: AppColors.muted, fontSize: 12)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Switch(
+            value: shown,
+            onChanged: ref.read(settingsProvider.notifier).setShowSolarTime,
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// ارتفاع الراصد **فوق الأفق المحيط** — لا ارتفاع المدينة. يظهر حين يُلغى التلقائي.
   Widget _horizonControl(BuildContext context, WidgetRef ref, double height) {
     final l10n = context.l10n;
     return _card(

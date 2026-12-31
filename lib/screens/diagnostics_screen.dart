@@ -6,6 +6,7 @@ import '../core/format_utils.dart';
 import '../l10n/l10n.dart';
 import '../models/app_settings.dart';
 import '../models/location_data.dart';
+import '../providers/altitude_provider.dart';
 import '../providers/location_provider.dart';
 import '../providers/settings_provider.dart';
 import '../services/announcements_api.dart';
@@ -98,7 +99,7 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _snapshotCard(settings, loc),
+            _snapshotCard(settings, loc, ref.watch(effectiveHeightProvider)),
             const SizedBox(height: 12),
             _card(
               child: Row(
@@ -177,7 +178,7 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
     );
   }
 
-  Widget _snapshotCard(AppSettings settings, LocationData loc) {
+  Widget _snapshotCard(AppSettings settings, LocationData loc, double height) {
     String adj(int a) => a > 0 ? '+$a' : '$a';
     return _card(
       child: Column(
@@ -192,8 +193,9 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
           _row('الدولة', settings.countryCode ?? '—'),
           _row('الخادم', kAnnouncementsBaseUrl),
           _row('الموقع', locationSourceLabel(loc)),
-          _row('الارتفاع فوق الأفق',
-              toArabicDigits('${settings.horizonHeight.round()} م')),
+          _row('الارتفاع في الحساب',
+              toArabicDigits('${height.round()} م '
+                  '(${settings.autoHeight ? 'من الجوال' : 'يدوي'})')),
         ],
       ),
     );

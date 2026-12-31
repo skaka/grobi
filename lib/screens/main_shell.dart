@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
+import '../providers/altitude_provider.dart';
 import '../providers/announcements_provider.dart';
 import '../providers/location_provider.dart';
 import '../providers/settings_provider.dart';
@@ -27,6 +28,7 @@ class MainShell extends ConsumerStatefulWidget {
 class _MainShellState extends ConsumerState<MainShell>
     with WidgetsBindingObserver {
   int _index = 0;
+  bool _wasInBackground = false;
   final PageController _pageController = PageController();
 
   @override
@@ -113,10 +115,25 @@ class _MainShellState extends ConsumerState<MainShell>
       minute.resume();
       // تثبيتات وصلت عبر FCM والتطبيق في الخلفية خُزّنت من عزلة مستقلة.
       ref.read(announcementsProvider.notifier).reloadFromStore();
+      // نافذة إذن أو شريط الإشعارات لا يُعدّان خروجاً من التطبيق.
+      if (_wasInBackground) _refreshReadings();
+      _wasInBackground = false;
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       second.pause();
       minute.pause();
+      ref.read(locationProvider.notifier).onBackground();
+      _wasInBackground = true;
+    }
+  }
+
+  /// قراءة جديدة عند كل فتح للتطبيق (الإقلاع الأول تتكفّل به المزوّدات نفسها).
+  void _refreshReadings() {
+    final location = ref.read(locationProvider.notifier)..onForeground();
+    if (ref.read(settingsProvider).autoHeight) {
+      ref.read(phoneAltitudeProvider.notifier).refresh();
+    } else if (!ref.read(locationProvider).isManual) {
+      location.refreshFromGps(request: false);
     }
   }
 

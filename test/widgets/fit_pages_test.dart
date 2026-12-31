@@ -12,6 +12,7 @@ import 'package:timer_grobi/providers/time_providers.dart';
 import 'package:timer_grobi/screens/clock_screen.dart';
 import 'package:timer_grobi/screens/main_shell.dart';
 import 'package:timer_grobi/theme.dart';
+import 'package:timer_grobi/widgets/calendar_cell.dart';
 import 'package:timer_grobi/widgets/fit_page.dart';
 import 'package:timer_grobi/widgets/next_prayer_card.dart';
 import 'package:timer_grobi/widgets/prayer_tile.dart';
@@ -56,6 +57,7 @@ Future<ProviderContainer> _pumpShell(
   double textScale = 1,
   String language = 'ar',
   bool located = true,
+  bool solar = false,
   DateTime? now,
 }) async {
   final (w, h, top, bottom) = phone;
@@ -69,6 +71,7 @@ Future<ProviderContainer> _pumpShell(
   addTearDown(tester.platformDispatcher.clearAllTestValues);
   SharedPreferences.setMockInitialValues({
     if (located) 'location.last': _gps,
+    if (solar) 'settings.showSolarTime': true,
   });
   final time = now ?? DateTime(2026, 12, 2, 13, 0);
   await tester.pumpWidget(ProviderScope(
@@ -163,7 +166,7 @@ void main() {
               .widgetList(find.byType(PrayerTile))
               .map((w) => tester.getSize(find.byWidget(w)).height)
               .toList();
-          expect(rows, hasLength(6));
+          expect(rows, hasLength(PrayerKind.values.length));
           expect(rows.every((r) => (r - rows.first).abs() < 0.5), isTrue,
               reason: 'صفوف متساوية: $rows');
 
@@ -182,6 +185,32 @@ void main() {
       }
     }
 
+    testWidgets('الزوالي ظاهر، بلا تمرير: $name', (tester) async {
+      mockSensors();
+      for (final language in ['ar', 'en']) {
+        await tester.pumpWidget(const SizedBox());
+        await _pumpShell(tester,
+            phone: phone, language: language, solar: true, textScale: 1.3);
+        _expectFills(tester, 'الساعة $language');
+        await _openTab(tester, Icons.mosque_outlined);
+        _expectFills(tester, 'المواقيت $language');
+        expect(find.text(language == 'ar' ? 'زوالي' : 'Solar'),
+            findsNWidgets(PrayerKind.values.length));
+      }
+    });
+
+    testWidgets('نافذة مواقيت يوم من التقويم: $name', (tester) async {
+      mockSensors();
+      await _pumpShell(tester, phone: phone);
+      await _openTab(tester, Icons.calendar_month_outlined);
+      await tester.tap(find.byType(CalendarCell).at(10));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(tester.takeException(), isNull);
+      expect(find.byType(PrayerTile), findsNWidgets(PrayerKind.values.length));
+      expect(find.text('منتصف الليل'), findsOneWidget);
+    });
+
     testWidgets('بلا تمرير: $name، جهاز بلا حسّاس مغناطيسي', (tester) async {
       mockSensors();
       await _pumpShell(tester, phone: phone);
@@ -191,6 +220,48 @@ void main() {
       _expectFills(tester, 'القبلة بلا حسّاس');
     });
   }
+
+  testWidgets('الزوالي مخفي افتراضياً، وخيار الإعدادات يظهره في كل صفحاته ويُحفظ',
+      (tester) async {
+    mockSensors();
+    final container = await _pumpShell(tester);
+    expect(find.text('الوقت الآن'), findsOneWidget);
+    expect(find.text('التوقيت الزوالي'), findsNothing);
+    await _openTab(tester, Icons.mosque_outlined);
+    expect(find.text('زوالي'), findsNothing);
+    expect(find.text('غروبي'), findsNWidgets(PrayerKind.values.length));
+    expect(find.textContaining('مدني'), findsNothing);
+    final before = container.read(prayerDayProvider(DateTime(2026, 12, 2)));
+
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    final option = find.ancestor(
+        of: find.text('إظهار التوقيت الزوالي'), matching: find.byType(Row));
+    final toggle =
+        find.descendant(of: option.first, matching: find.byType(Switch));
+    await tester.ensureVisible(toggle);
+    await tester.pump();
+    await tester.tap(toggle);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byType(BackButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(find.text('زوالي'), findsNWidgets(PrayerKind.values.length));
+    final after = container.read(prayerDayProvider(DateTime(2026, 12, 2)));
+    expect(after.maghrib, before.maghrib, reason: 'العرض فقط');
+    await _openTab(tester, Icons.access_time_outlined);
+    expect(find.text('التوقيت الزوالي'), findsOneWidget);
+    await _openTab(tester, Icons.calendar_month_outlined);
+    await tester.tap(find.byType(CalendarCell).at(10));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('زوالي'), findsNWidgets(PrayerKind.values.length));
+    expect(tester.takeException(), isNull);
+    final p = await SharedPreferences.getInstance();
+    expect(p.getBool('settings.showSolarTime'), isTrue);
+  });
 
   testWidgets('المحتوى يكبر مع حجم الشاشة', (tester) async {
     Future<double> scaleOn((double, double, double, double) phone) async {
