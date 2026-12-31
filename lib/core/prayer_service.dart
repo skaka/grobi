@@ -8,8 +8,9 @@ import 'umm_alqura_corrections.dart';
 
 /// يحسب مواقيت يوم [date] لموقع [loc] بطريقة [method].
 ///
-/// **الثواني تُرفع دائماً إلى الدقيقة التالية** (5:22:44 ⇐ 5:23) في كل الأوقات، فلا
-/// يُعرض وقت قبل لحظته المحسوبة.
+/// **الثواني تُرفع إلى الدقيقة التالية** (5:22:44 ⇐ 5:23) فلا يُعرض وقت قبل لحظته
+/// المحسوبة، **إلا الشروق فتُنزَل** (5:22:44 ⇐ 5:22): هو آخر وقت الفجر، فلا يُعرض بعد
+/// لحظته. وكذلك جدول أم القرى الرسمي.
 ///
 /// [horizon] = أفق المكان إن قاسه المستخدم (`activeHorizonProvider`)، وبدونه الأفق
 /// مستوٍ كجداول أم القرى. الأفق الأخفض من الراصد يخصّ **رؤية قرص الشمس** فقط: يقدّم
@@ -30,23 +31,24 @@ DayTimes computeDayTimes(
   HorizonProfile? horizon,
 }) {
   final params = method.getParameters();
-  final pt = _timesRoundedUp(loc, date, params);
+  final pt = _roundedTimes(loc, date, params);
 
-  // التصحيح يُضاف قبل الرفع إلى الدقيقة لا بعده، فيُقرَّب الوقت مرة واحدة.
+  // التصحيح يُضاف قبل التقريب إلى الدقيقة لا بعده، فيُقرَّب الوقت مرة واحدة.
   final later = horizon?.sunsetDelay(date) ?? Duration.zero;
   final earlier = horizon?.sunriseAdvance(date) ?? Duration.zero;
-  final maghrib = _timesRoundedUp(loc, date, params, shift: later).maghrib;
-  final sunrise = _timesRoundedUp(loc, date, params, shift: -earlier).sunrise;
+  final maghrib = _roundedTimes(loc, date, params, shift: later).maghrib;
+  final sunrise =
+      _roundedTimes(loc, date, params, shift: -earlier, up: false).sunrise;
 
   // الغروب نفسه: يسبق المغرب في الطرق التي تضيف إليه دقائق (دبي، تركيا…) أو تجعله
   // بزاوية شفق (طهران).
-  final sunset = _timesRoundedUp(
+  final sunset = _roundedTimes(
           loc, date, method.getParameters()..maghribAngle = null, shift: later)
       .maghrib
       .subtract(Duration(
           minutes:
               params.adjustments.maghrib + params.methodAdjustments.maghrib));
-  final nextFajr = _timesRoundedUp(loc, addDays(date, 1), params).fajr;
+  final nextFajr = _roundedTimes(loc, addDays(date, 1), params).fajr;
 
   // عشاء رمضان في أم القرى: +30 دقيقة (90 ⇐ 120). العشاء يقع بعد مغرب [date]
   // فيخصّ اليوم الإسلامي الذي يبدأ بذلك المغرب (= هجري اليوم التقويمي التالي).
@@ -72,15 +74,17 @@ DayTimes computeDayTimes(
   );
 }
 
-/// مواقيت `adhan` مزاحةً بـ[shift] ثم **مرفوعةً إلى الدقيقة التالية**.
+/// مواقيت `adhan` مزاحةً بـ[shift] ثم **مرفوعةً إلى الدقيقة التالية** ([up])، أو
+/// مُنزَلةَ الثواني.
 ///
 /// `adhan` يقرّب لأقرب دقيقة ولا يُخرج الثواني. فنُزيح خط الطول غرباً (كل 1° = 240
 /// ثانية) بمقدار [shift] + نصف دقيقة: كل الأوقات تتأخّر بالقدر نفسه، والتقريب لأقرب
 /// دقيقة بعد نصف دقيقة هو الرفع بعينه — في كل الطرق، ومنها قواعد العروض العليا.
-PrayerTimes _timesRoundedUp(
+/// وطرحُ نصف الدقيقة بدل إضافته هو الإنزال.
+PrayerTimes _roundedTimes(
     LocationData loc, DateTime date, CalculationParameters params,
-    {Duration shift = Duration.zero}) {
-  final seconds = shift.inMilliseconds / 1000 + 30;
+    {Duration shift = Duration.zero, bool up = true}) {
+  final seconds = shift.inMilliseconds / 1000 + (up ? 30 : -30);
   return PrayerTimes(Coordinates(loc.latitude, loc.longitude - seconds / 240),
       DateComponents.from(date), params);
 }

@@ -34,7 +34,7 @@ void main() {
   HorizonProfile lower(LocationData loc, double dip) =>
       evenHorizon(loc.latitude, loc.longitude, sunrise: dip, sunset: dip);
 
-  // المعروض بعد الحدث المحسوب بأقل من دقيقة، ولا يسبقه.
+  // المعروض بعد الحدث المحسوب بأقل من دقيقة، ولا يسبقه — والشروق بالعكس.
   const slack = 5; // ثوانٍ: فرق الخوارزميتين
   // المقارنة بساعة الحائط: في الساعة المكرّرة (تأخير التوقيت الصيفي) يُرجع adhan
   // أولى اللحظتين، والمعروض واحد. لا يقع إلا لمدينة خارج منطقة الجهاز الزمنية.
@@ -51,7 +51,14 @@ void main() {
         reason: reason);
   }
 
-  group('الثواني تُرفع إلى الدقيقة التالية', () {
+  void expectRoundedDown(DateTime shown, DateTime exact, String reason) {
+    expect(shown.second, 0, reason: reason);
+    expect(wall(exact).difference(wall(shown)).inMilliseconds / 1000,
+        inInclusiveRange(-slack, 60 + slack),
+        reason: reason);
+  }
+
+  group('الثواني تُرفع إلى الدقيقة التالية، وتُنزَل في الشروق', () {
     for (final entry in {'الرياض': riyadh, 'مكة': mecca, 'جدة': jeddah}.entries) {
       test('كل أيام السنة، بلا ارتفاع: ${entry.key}', () {
         final loc = entry.value;
@@ -60,7 +67,7 @@ void main() {
           final t = computeDayTimes(loc, day, method);
           expectRoundedUp(
               t.fajr, sunEvent(loc, day, 18.5, setting: false), 'فجر $day');
-          expectRoundedUp(t.sunrise,
+          expectRoundedDown(t.sunrise,
               sunEvent(loc, day, 50 / 60, setting: false), 'شروق $day');
           expectRoundedUp(t.maghrib,
               sunEvent(loc, day, 50 / 60, setting: true), 'مغرب $day');
@@ -68,9 +75,10 @@ void main() {
       });
     }
 
-    test('كل الأوقات في كل الطرق: دقيقة adhan نفسها أو التي بعدها', () {
+    test('كل الأوقات في كل الطرق: دقيقة adhan نفسها أو التي بعدها، أو قبلها للشروق',
+        () {
       for (final m in supportedMethods) {
-        final minutes = <int>{};
+        final minutes = <int>{}, sunrise = <int>{};
         for (var i = 0; i < 365; i += 5) {
           final day = DateTime(2026, 1, 1 + i);
           final ours = computeDayTimes(riyadh, day, m);
@@ -80,7 +88,6 @@ void main() {
               m.getParameters());
           for (final (a, b) in [
             (ours.fajr, ref.fajr),
-            (ours.sunrise, ref.sunrise),
             (ours.dhuhr, ref.dhuhr),
             (ours.asr, ref.asr),
             (ours.maghrib, ref.maghrib),
@@ -91,8 +98,12 @@ void main() {
                 reason: '${m.name} $day');
             minutes.add(a.difference(b).inMinutes);
           }
+          final early = ref.sunrise.difference(ours.sunrise);
+          expect(early.inSeconds, anyOf(0, 60), reason: '${m.name} $day');
+          sunrise.add(early.inMinutes);
         }
         expect(minutes, {0, 1}, reason: m.name);
+        expect(sunrise, {0, 1}, reason: m.name);
       }
     });
 
@@ -131,6 +142,36 @@ void main() {
       }
     });
   });
+
+  // من خادم تقويم أم القرى الرسمي لإحداثياته، 2026: منتصف كل شهر. يطابقه التطبيق في
+  // ~95% من أيام السنة، وفي بقيتها يحيد الجدول عن الشروق المحسوب حتى نصف دقيقة.
+  // منها في الرياض: 15/9 منشور 5:38 والمحسوب 5:39:18، و15/10 منشور 5:50 والمحسوب
+  // 5:51:06؛ فالمتوقّع فيهما هنا المحسوب.
+  for (final (name, loc, official) in [
+    (
+      'سكاكا',
+      const LocationData(latitude: 29.97, longitude: 40.20),
+      ['7:15', '6:59', '6:29', '5:52', '5:26', '5:17', //
+        '5:28', '5:46', '6:03', '6:20', '6:44', '7:07'],
+    ),
+    (
+      'الرياض',
+      const LocationData(latitude: 24.67, longitude: 46.69),
+      ['6:39', '6:27', '6:02', '5:31', '5:09', '5:03', //
+        '5:13', '5:27', '5:39', '5:51', '6:09', '6:29'],
+    ),
+  ]) {
+    test('شروق $name كالمنشور في تقويم أم القرى', () {
+      for (var month = 1; month <= 12; month++) {
+        final utc = computeDayTimes(loc, DateTime(2026, month, 15), method)
+            .sunrise
+            .toUtc();
+        expect('${utc.hour + 3}:${utc.minute.toString().padLeft(2, '0')}',
+            official[month - 1],
+            reason: '15/$month');
+      }
+    });
+  }
 
   group('مع أفق أخفض من الراصد', () {
     final date = DateTime(2026, 3, 20);
@@ -171,10 +212,10 @@ void main() {
       expect((t.sunrise, t.maghrib), (flat.sunrise, flat.maghrib));
     });
 
-    // التصحيح يُضاف قبل الرفع لا بعده. كان يُضاف إلى دقيقة adhan المقرَّبة ثم
+    // التصحيح يُضاف قبل التقريب لا بعده. كان يُضاف إلى دقيقة adhan المقرَّبة ثم
     // يُقرَّب ثانيةً (−28 إلى +88 ثانية).
     for (final dip in [0.08, 0.6, 1.9]) {
-      test('رفع واحد طوال السنة عند انخفاض $dip°: المغرب لا يسبق الغروب', () {
+      test('تقريب واحد طوال السنة عند انخفاض $dip°: المغرب لا يسبق الغروب', () {
         for (final loc in [riyadh, mecca]) {
           for (var i = 0; i < 365; i++) {
             final day = DateTime(2026, 1, 1 + i);
@@ -182,14 +223,14 @@ void main() {
                 computeDayTimes(loc, day, method, horizon: lower(loc, dip));
             expectRoundedUp(t.maghrib,
                 sunEvent(loc, day, 50 / 60 + dip, setting: true), 'مغرب $day');
-            expectRoundedUp(t.sunrise,
+            expectRoundedDown(t.sunrise,
                 sunEvent(loc, day, 50 / 60 + dip, setting: false), 'شروق $day');
           }
         }
       });
     }
 
-    test('رفع واحد في كل الطرق (دقائق الطريقة وزاوية مغرب طهران محفوظة)', () {
+    test('تقريب واحد في كل الطرق (دقائق الطريقة وزاوية مغرب طهران محفوظة)', () {
       for (final m in supportedMethods) {
         final params = m.getParameters();
         for (var month = 1; month <= 12; month++) {
@@ -204,7 +245,7 @@ void main() {
               horizon.sunriseAdvance(day) -
                   Duration(minutes: params.methodAdjustments.sunrise));
           expectRoundedUp(t.maghrib, set, 'مغرب ${m.name} $day');
-          expectRoundedUp(t.sunrise, rise, 'شروق ${m.name} $day');
+          expectRoundedDown(t.sunrise, rise, 'شروق ${m.name} $day');
         }
       }
     });
