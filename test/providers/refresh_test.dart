@@ -5,16 +5,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:timer_grobi/models/altitude_reading.dart';
 import 'package:timer_grobi/models/location_data.dart';
-import 'package:timer_grobi/providers/altitude_provider.dart';
 import 'package:timer_grobi/providers/location_provider.dart';
 import 'package:timer_grobi/screens/main_shell.dart';
 import 'package:timer_grobi/theme.dart';
 
 import '../helpers.dart';
 
-/// متى تُؤخذ قراءات الموقع والارتفاع: كل فتح للتطبيق، وكل 3 كم وهو مفتوح.
+/// متى تُؤخذ قراءات الموقع: كل فتح للتطبيق، وكل 3 كم وهو مفتوح.
 void main() {
   Map<String, Object?> position(double latitude) => {
         'latitude': latitude,
@@ -24,7 +22,7 @@ void main() {
       };
 
   testWidgets('كل فتح، وكل 3 كم، ولا متابعة في الخلفية', (tester) async {
-    var fixes = 0, reads = 0, listeners = 0;
+    var fixes = 0, listeners = 0;
     MockStreamHandlerEventSink? moves;
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(
@@ -50,16 +48,8 @@ void main() {
       'location.last': jsonEncode(
           const LocationData(latitude: 24.7136, longitude: 46.6753).toJson()),
       'location.permissionAsked': true,
-      'settings.autoHeight': true,
     });
     await tester.pumpWidget(ProviderScope(
-      overrides: [
-        altitudeReaderProvider.overrideWithValue(() async {
-          reads++;
-          return const AltitudeReading(
-              meters: 612, accuracy: 4, latitude: 24.7136, longitude: 46.6753);
-        }),
-      ],
       child: localizedApp(
           Theme(data: buildAppTheme(), child: const MainShell())),
     ));
@@ -70,25 +60,23 @@ void main() {
     }
 
     await settle();
-    expect((fixes, reads, listeners), (1, 1, 1), reason: 'الإقلاع');
+    expect((fixes, listeners), (1, 1), reason: 'الإقلاع');
     final c = ProviderScope.containerOf(tester.element(find.byType(MainShell)));
 
-    // حركة داخل 3 كم لا تغيّر شيئاً؛ وبعدها قراءة جديدة للموقع والارتفاع.
+    // حركة داخل 3 كم لا تغيّر شيئاً؛ وبعدها موقع جديد.
     moves!.success(position(24.7136 + 0.02)); // 2.2 كم
     await settle();
     expect(c.read(locationProvider).latitude, 24.7136);
-    expect(reads, 1);
     moves!.success(position(24.7136 + 0.026)); // 2.9 كم
     await settle();
     expect(c.read(locationProvider).latitude, 24.7136 + 0.026);
-    expect(reads, 2);
 
     // نافذة إذن (inactive فقط) ليست خروجاً.
     final binding = tester.binding;
     binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await settle();
-    expect((fixes, reads), (1, 2));
+    expect(fixes, 1);
 
     // خروج ثم عودة: لا متابعة في الخلفية، وقراءة جديدة عند الفتح.
     binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -100,7 +88,7 @@ void main() {
     binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await settle();
-    expect((fixes, reads, listeners), (2, 3, 1), reason: 'فتح ثانٍ');
+    expect((fixes, listeners), (2, 1), reason: 'فتح ثانٍ');
 
     // مدينة يدوية: لا يغيّرها فتح التطبيق ولا الحركة.
     c.read(locationProvider.notifier).setManual(30.0444, 31.2357);
@@ -112,7 +100,7 @@ void main() {
     binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await settle();
     expect(c.read(locationProvider).isManual, isTrue);
-    expect((fixes, reads), (2, 3));
+    expect(fixes, 2);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 6));

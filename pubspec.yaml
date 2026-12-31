@@ -24,6 +24,11 @@ dependencies:
   intl: ^0.20.2
   # تخزين الإعدادات وآخر موقع
   shared_preferences: ^2.3.3
+  # مجلّد خرائط التضاريس (تصحيح الأفق). التنفيذان مثبّتان على آخر إصدار بلا jni/objective_c:
+  # ما بعدهما يبني شفرة C أصلية لأجل مسار مجلّد واحد. و2.1.7 يشترط Flutter 3.47 (CI: 3.44).
+  path_provider: ">=2.1.5 <2.1.7"
+  path_provider_android: ">=2.2.0 <2.3.0"
+  path_provider_foundation: ">=2.4.0 <2.5.0"
   flutter_local_notifications: ^22.0.1
   http: ^1.6.0
   firebase_core: ^4.11.0

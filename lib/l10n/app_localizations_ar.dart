@@ -34,7 +34,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get locationRationaleBody =>
-      'يحسب التطبيق مواقيت الصلاة ووقت الغروب واتجاه القبلة لموقعك وارتفاعك. اختر الموقع «الدقيق» كي يُقاس الارتفاع. يبقى موقعك على جهازك ولا يُرسَل إلى أي خادم.\n\nويمكنك بدلاً من ذلك اختيار مدينتك يدوياً.';
+      'يحسب التطبيق مواقيت الصلاة ووقت الغروب واتجاه القبلة لموقعك. لا يُرسَل موقعك الدقيق إلى أي خادم.\n\nويمكنك بدلاً من ذلك اختيار مدينتك يدوياً.';
 
   @override
   String get notNow => 'ليس الآن';
@@ -312,73 +312,87 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sectionAdvanced => 'متقدّم';
 
   @override
-  String get autoHeightTitle => 'أخذ الارتفاع من الجوال';
+  String get horizonTitle => 'تصحيح الأفق';
 
   @override
-  String get autoHeightDescription =>
-      'يقيس GPS ارتفاعك عن سطح البحر ويُدخله في الغروب والشروق، فيتأخّر المغرب ويتقدّم الشروق عن تقويم أم القرى.';
+  String get horizonOff => 'المواقيت بلا تصحيح أفق';
 
   @override
-  String get autoHeightMeasuring => 'جارٍ القياس… الأفضل في مكان مكشوف.';
+  String get horizonNotNeeded => 'الأفق هنا لا يغيّر المواقيت';
 
   @override
-  String autoHeightValue(String height, String accuracy) {
-    return '$height م فوق سطح البحر (±$accuracy م)';
+  String get horizonAway => 'ابتعدت عن مكان القياس. أعده هنا.';
+
+  @override
+  String get horizonWorking => 'جارٍ الحساب…';
+
+  @override
+  String get horizonDetails => 'تفاصيل';
+
+  @override
+  String get horizonExplanation =>
+      'إذا كانت الأرض حولك أخفض منك، كحافة جبل أو برج، تأخّر غياب الشمس عنك وتقدّم شروقها. يُحسب ذلك من خرائط التضاريس في اتجاه الشروق والغروب، ثم يعمل طوال السنة بلا إنترنت.\n\nارتفاع المدينة عن سطح البحر لا يغيّر شيئاً.';
+
+  @override
+  String get horizonDownloadNote =>
+      'يحمّل من ٦ إلى ١٥ م.ب من خادم خرائط عام، فتصله منطقتك التقريبية لا موقعك الدقيق.';
+
+  @override
+  String get horizonFloor => 'الطابق (٠ = على الأرض)';
+
+  @override
+  String get horizonMeasure => 'قياس الأفق';
+
+  @override
+  String get horizonMeasureAgain => 'إعادة القياس';
+
+  @override
+  String get horizonLocating => 'جارٍ تحديد مكانك بدقّة… الأفضل في مكان مكشوف.';
+
+  @override
+  String horizonDownloading(String percent) {
+    return 'جارٍ تحميل التضاريس… $percent٪';
   }
 
   @override
-  String autoHeightEffect(String minutes) {
-    return 'يؤخّر المغرب ويقدّم الشروق نحو $minutes د.';
+  String horizonLater(String minutes) {
+    return 'يتأخّر $minutes د';
   }
 
   @override
-  String get autoHeightHorizonNote =>
-      'في مدينة مستوية مرتفعة كالرياض يكون الأفق بمستوى المدينة، فيزيد هذا التأخير على الغروب المرئي.';
-
-  @override
-  String get autoHeightNeedsGps =>
-      'يحتاج موقعك من GPS، والموقع الحالي ليس منه.';
-
-  @override
-  String get autoHeightNeedsPrecise =>
-      'يحتاج إذن الموقع «الدقيق». اسمح به ثم أعد القياس.';
-
-  @override
-  String get autoHeightGpsOff => 'خدمة الموقع متوقّفة. فعّلها ثم أعد القياس.';
-
-  @override
-  String get autoHeightNoFix => 'تعذّر القياس. جرّب في مكان مكشوف.';
-
-  @override
-  String get autoHeightUnsupported => 'هذا الجهاز لا يوفّر الارتفاع.';
-
-  @override
-  String get autoHeightRemeasure => 'إعادة القياس';
-
-  @override
-  String heightApplied(String height, String minutes) {
-    return 'الارتفاع $height م، يؤخّر المغرب $minutes د';
+  String horizonEarlier(String minutes) {
+    return 'يتقدّم $minutes د';
   }
 
   @override
-  String get heightOff => 'المواقيت محسوبة بلا ارتفاع';
+  String get horizonNoChange => 'بلا تغيير';
 
   @override
-  String get heightMeasuring => 'جارٍ قياس الارتفاع…';
+  String get horizonToday => 'اليوم في مكانك';
 
   @override
-  String heightMissing(String reason) {
-    return 'بلا ارتفاع: $reason';
-  }
+  String get horizonUnsteady =>
+      'أنت قرب حافة، وقد تتغيّر النتيجة إذا تحرّكت أمتاراً. أعد القياس كلما غيّرت مكانك.';
 
   @override
-  String get heightMeasure => 'قياس';
+  String get horizonApply => 'تطبيق';
 
   @override
-  String get heightCancel => 'إلغاء';
+  String get horizonTurnOff => 'إيقاف التصحيح';
 
   @override
-  String get heightUse => 'احتساب';
+  String get horizonDownloadFailed =>
+      'تعذّر تحميل التضاريس. تحقّق من الإنترنت ثم أعد المحاولة.';
+
+  @override
+  String get horizonUnsupported => 'غير متاح في موقعك.';
+
+  @override
+  String get gpsImprecise =>
+      'يحتاج إذن الموقع «الدقيق». اسمح به ثم أعد المحاولة.';
+
+  @override
+  String get terrainCredits => 'مصادر بيانات التضاريس';
 
   @override
   String get showSolarTimeTitle => 'إظهار التوقيت الزوالي';
@@ -386,25 +400,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get showSolarTimeDescription =>
       'وقت الشمس في موقعك (١٢:٠٠ عند الزوال). للاطّلاع فقط، ولا يغيّر المواقيت.';
-
-  @override
-  String get horizonTitle => 'الارتفاع فوق الأفق المحيط';
-
-  @override
-  String get horizonDescription =>
-      'لمن يطلّ على أفق منخفض (جبل فوق البحر). يؤخّر المغرب ويقدّم الشروق — اتركه معطّلاً لمطابقة أم القرى.';
-
-  @override
-  String get off => 'معطّل';
-
-  @override
-  String get horizonDialogTitle => 'الارتفاع فوق الأفق المحيط (متر)';
-
-  @override
-  String get horizonDialogHint => 'مثال: 300 — لا ارتفاع المدينة عن البحر';
-
-  @override
-  String get turnOff => 'تعطيل';
 
   @override
   String get save => 'حفظ';
@@ -420,11 +415,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get languageDevice => 'لغة الجهاز';
-
-  @override
-  String meters(String value) {
-    return '$value م';
-  }
 
   @override
   String get methodUmmAlQura => 'أم القرى (السعودية)';

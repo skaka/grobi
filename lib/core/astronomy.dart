@@ -5,7 +5,7 @@ import 'dart:math' as math;
 ///
 /// تُستخدم في:
 /// - [solarTime] لحساب التوقيت الزوالي (الشمسي الحقيقي) عبر [equationOfTime].
-/// - تصحيح الارتفاع (عبر [hourAngle] و[solarDeclination]).
+/// - تصحيح الأفق (عبر [hourAngle] و[solarDeclination]).
 ///
 /// كل الزوايا بالدرجات، والأزمنة بالـ UTC.
 

@@ -11,8 +11,8 @@ import '../core/solar_time.dart';
 import '../core/umm_alqura_corrections.dart';
 import '../models/day_times.dart';
 import '../models/ghuroubi_now.dart';
-import 'altitude_provider.dart';
 import 'announcements_provider.dart';
+import 'horizon_provider.dart';
 import 'location_provider.dart';
 import 'settings_provider.dart';
 
@@ -111,12 +111,12 @@ final prayerDayProvider =
   final loc = ref.watch(locationProvider);
   final settings = ref.watch(settingsProvider);
   final adjustments = ref.watch(hijriAdjustmentsProvider);
-  final height = ref.watch(effectiveHeightProvider);
+  final horizon = ref.watch(activeHorizonProvider);
   _cacheWhileUsed(ref);
   return computeDayTimes(loc, dateOnly(date), settings.method,
       hijriAdjust: settings.hijriAdjust,
       adjustments: adjustments,
-      horizonHeight: height);
+      horizon: horizon);
 });
 
 /// التاريخ الهجري الغروبي مخزَّن بمفتاح (التاريخ الميلادي الغروبي) — يُحسب مرة

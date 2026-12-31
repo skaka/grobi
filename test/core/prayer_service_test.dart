@@ -2,9 +2,11 @@ import 'package:adhan/adhan.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timer_grobi/core/astronomy.dart';
 import 'package:timer_grobi/core/cities.dart';
-import 'package:timer_grobi/core/elevation.dart';
+import 'package:timer_grobi/core/horizon.dart';
 import 'package:timer_grobi/core/prayer_service.dart';
 import 'package:timer_grobi/models/location_data.dart';
+
+import '../helpers.dart';
 
 void main() {
   const riyadh = LocationData(latitude: 24.7136, longitude: 46.6753);
@@ -27,6 +29,10 @@ void main() {
     }
     return t;
   }
+
+  /// أفق يرى منه الراصد الشمس [dip] درجة تحت الأفق المستوي في الجهتين.
+  HorizonProfile lower(LocationData loc, double dip) =>
+      evenHorizon(loc.latitude, loc.longitude, sunrise: dip, sunset: dip);
 
   // المعروض بعد الحدث المحسوب بأقل من دقيقة، ولا يسبقه.
   const slack = 5; // ثوانٍ: فرق الخوارزميتين
@@ -124,69 +130,60 @@ void main() {
             reason: '$day/$month');
       }
     });
-
-    test('ارتفاع GPS المخزّن في الموقع لا يؤثّر وحده في المواقيت', () {
-      final date = DateTime(2026, 2, 18);
-      final plain = computeDayTimes(riyadh, date, method);
-      final withAltitude = computeDayTimes(
-          const LocationData(
-              latitude: 24.7136, longitude: 46.6753, altitude: 612),
-          date,
-          method);
-      expect(withAltitude.maghrib, plain.maghrib);
-      expect(withAltitude.sunrise, plain.sunrise);
-    });
   });
 
-  group('مع الارتفاع', () {
+  group('مع أفق أخفض من الراصد', () {
     final date = DateTime(2026, 3, 20);
-    final low = computeDayTimes(mecca, date, method);
-    final top = computeDayTimes(mecca, date, method, horizonHeight: 1500);
+    final flat = computeDayTimes(mecca, date, method);
+    final top = computeDayTimes(mecca, date, method, horizon: lower(mecca, 1.3));
 
-    test('مكة 277م ⇒ المغرب يتأخّر ~2.5 دقيقة (مقرَّبة للأعلى)', () {
-      final t = computeDayTimes(mecca, date, method, horizonHeight: 277);
-      final shift = t.maghrib.difference(low.maghrib).inMinutes;
-      expect(shift, inInclusiveRange(2, 3));
-      expect(t.maghrib.second, 0);
-    });
-
-    test('المغرب يتأخّر والشروق يتقدّم', () {
-      expect(top.maghrib.isAfter(low.maghrib), isTrue);
-      expect(top.sunrise.isBefore(low.sunrise), isTrue);
+    test('المغرب يتأخّر والشروق يتقدّم ~6 دقائق', () {
+      expect(top.maghrib.difference(flat.maghrib).inMinutes,
+          inInclusiveRange(5, 7));
+      expect(flat.sunrise.difference(top.sunrise).inMinutes,
+          inInclusiveRange(5, 7));
     });
 
     test('الفجر والظهر والعصر لا تتأثّر', () {
-      expect(top.fajr, low.fajr);
-      expect(top.dhuhr, low.dhuhr);
-      expect(top.asr, low.asr);
+      expect(top.fajr, flat.fajr);
+      expect(top.dhuhr, flat.dhuhr);
+      expect(top.asr, flat.asr);
     });
 
     test('العشاء الفاصلي في أم القرى يتبع المغرب', () {
-      expect(top.isha.difference(top.maghrib), low.isha.difference(low.maghrib));
+      expect(
+          top.isha.difference(top.maghrib), flat.isha.difference(flat.maghrib));
     });
 
-    test('إزاحة المغرب ضمن المدى المتوقّع لـ1500م (~6 دقائق)', () {
-      final shift = top.maghrib.difference(low.maghrib).inMinutes;
-      expect(shift, inInclusiveRange(4, 9));
+    test('كل جهة مستقلة: أفق منخفض غرباً لا يغيّر الشروق، والعكس', () {
+      final west = computeDayTimes(mecca, date, method,
+          horizon: evenHorizon(mecca.latitude, mecca.longitude, sunset: 1.3));
+      expect(west.maghrib, top.maghrib);
+      expect(west.sunrise, flat.sunrise);
+      final east = computeDayTimes(mecca, date, method,
+          horizon: evenHorizon(mecca.latitude, mecca.longitude, sunrise: 1.3));
+      expect(east.maghrib, flat.maghrib);
+      expect(east.sunrise, top.sunrise);
+    });
+
+    test('أفق مستوٍ = بلا تصحيح', () {
+      final t = computeDayTimes(mecca, date, method, horizon: lower(mecca, 0));
+      expect((t.sunrise, t.maghrib), (flat.sunrise, flat.maghrib));
     });
 
     // التصحيح يُضاف قبل الرفع لا بعده. كان يُضاف إلى دقيقة adhan المقرَّبة ثم
     // يُقرَّب ثانيةً (−28 إلى +88 ثانية).
-    for (final h in [5.0, 300.0, 1500.0]) {
-      test('رفع واحد طوال السنة عند $hم: المغرب لا يسبق الغروب', () {
+    for (final dip in [0.08, 0.6, 1.9]) {
+      test('رفع واحد طوال السنة عند انخفاض $dip°: المغرب لا يسبق الغروب', () {
         for (final loc in [riyadh, mecca]) {
           for (var i = 0; i < 365; i++) {
             final day = DateTime(2026, 1, 1 + i);
-            final t = computeDayTimes(loc, day, method, horizonHeight: h);
-            final dt = Duration(
-                milliseconds:
-                    (elevationDeltaMinutes(loc.latitude, day, h) * 60000)
-                        .round());
-            final set = sunEvent(loc, day, 50 / 60, setting: true).add(dt);
-            final rise =
-                sunEvent(loc, day, 50 / 60, setting: false).subtract(dt);
-            expectRoundedUp(t.maghrib, set, 'مغرب $day');
-            expectRoundedUp(t.sunrise, rise, 'شروق $day');
+            final t =
+                computeDayTimes(loc, day, method, horizon: lower(loc, dip));
+            expectRoundedUp(t.maghrib,
+                sunEvent(loc, day, 50 / 60 + dip, setting: true), 'مغرب $day');
+            expectRoundedUp(t.sunrise,
+                sunEvent(loc, day, 50 / 60 + dip, setting: false), 'شروق $day');
           }
         }
       });
@@ -197,16 +194,15 @@ void main() {
         final params = m.getParameters();
         for (var month = 1; month <= 12; month++) {
           final day = DateTime(2026, month, 5);
-          final t = computeDayTimes(riyadh, day, m, horizonHeight: 300);
-          final dt = Duration(
-              milliseconds:
-                  (elevationDeltaMinutes(riyadh.latitude, day, 300) * 60000)
-                      .round());
+          final horizon = lower(riyadh, 0.6);
+          final t = computeDayTimes(riyadh, day, m, horizon: horizon);
           final set = sunEvent(riyadh, day, params.maghribAngle ?? 50 / 60,
                   setting: true)
-              .add(dt + Duration(minutes: params.methodAdjustments.maghrib));
-          final rise = sunEvent(riyadh, day, 50 / 60, setting: false)
-              .subtract(dt - Duration(minutes: params.methodAdjustments.sunrise));
+              .add(horizon.sunsetDelay(day) +
+                  Duration(minutes: params.methodAdjustments.maghrib));
+          final rise = sunEvent(riyadh, day, 50 / 60, setting: false).subtract(
+              horizon.sunriseAdvance(day) -
+                  Duration(minutes: params.methodAdjustments.sunrise));
           expectRoundedUp(t.maghrib, set, 'مغرب ${m.name} $day');
           expectRoundedUp(t.sunrise, rise, 'شروق ${m.name} $day');
         }
@@ -217,12 +213,13 @@ void main() {
       for (var i = 0; i < 365; i++) {
         final day = DateTime(2026, 1, 1 + i);
         final qatar = computeDayTimes(riyadh, day, CalculationMethod.qatar,
-            horizonHeight: 300);
+            horizon: lower(riyadh, 0.6));
         expect(qatar.isha.difference(qatar.maghrib).inMinutes, 90,
             reason: '$day');
         const angular = CalculationMethod.egyptian;
         expect(
-            computeDayTimes(riyadh, day, angular, horizonHeight: 300).isha,
+            computeDayTimes(riyadh, day, angular, horizon: lower(riyadh, 0.6))
+                .isha,
             computeDayTimes(riyadh, day, angular).isha,
             reason: '$day');
       }
@@ -231,10 +228,11 @@ void main() {
 
   group('منتصف الليل الشرعي', () {
     test('منتصف ما بين المغرب المعروض وفجر الغد كل يوم (أم القرى)', () {
-      for (final h in [0.0, 612.0]) {
+      for (final dip in [0.0, 0.86]) {
         for (var i = 0; i < 365; i++) {
           final day = DateTime(2026, 1, 1 + i);
-          final t = computeDayTimes(riyadh, day, method, horizonHeight: h);
+          final t = computeDayTimes(riyadh, day, method,
+              horizon: lower(riyadh, dip));
           final fajr =
               computeDayTimes(riyadh, DateTime(2026, 1, 2 + i), method).fajr;
           final before = t.midnight.difference(t.maghrib);
@@ -261,17 +259,19 @@ void main() {
     test('من الغروب نفسه لا من المغرب المؤخَّر (تركيا ودبي وطهران)', () {
       // رابطة العالم الإسلامي بلا دقائق مضافة: مغربها = الغروب.
       const mwl = CalculationMethod.muslim_world_league;
-      for (final h in [0.0, 612.0]) {
+      for (final dip in [0.0, 0.86]) {
         final day = DateTime(2026, 6, 21);
         final sunset =
-            computeDayTimes(riyadh, day, mwl, horizonHeight: h).maghrib;
+            computeDayTimes(riyadh, day, mwl, horizon: lower(riyadh, dip))
+                .maghrib;
         for (final m in supportedMethods) {
-          final t = computeDayTimes(riyadh, day, m, horizonHeight: h);
+          final t = computeDayTimes(riyadh, day, m,
+              horizon: lower(riyadh, dip));
           final fajr = computeDayTimes(riyadh, DateTime(2026, 6, 22), m).fajr;
           final expected = sunset.add(fajr.difference(sunset) ~/ 2);
           expect(t.midnight.difference(expected).inSeconds,
               inInclusiveRange(0, 59),
-              reason: '${m.name} h=$h');
+              reason: '${m.name} $dip°');
         }
       }
     });

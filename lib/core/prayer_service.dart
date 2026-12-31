@@ -3,7 +3,7 @@ import 'package:adhan/adhan.dart';
 import '../models/day_times.dart';
 import '../models/location_data.dart';
 import 'date_utils.dart';
-import 'elevation.dart';
+import 'horizon.dart';
 import 'umm_alqura_corrections.dart';
 
 /// يحسب مواقيت يوم [date] لموقع [loc] بطريقة [method].
@@ -11,11 +11,11 @@ import 'umm_alqura_corrections.dart';
 /// **الثواني تُرفع دائماً إلى الدقيقة التالية** (5:22:44 ⇐ 5:23) في كل الأوقات، فلا
 /// يُعرض وقت قبل لحظته المحسوبة.
 ///
-/// [horizonHeight] = الارتفاع بالمتر (0 = بلا تصحيح)، من الجوال أو إدخال يدوي
-/// (`effectiveHeightProvider`). انخفاض الأفق المرئي يخصّ **رؤية قرص الشمس** فقط:
-/// **الشروق `−Δt` والمغرب `+Δt`**؛ أمّا الفجر والعشاء (زاويتا شفق) والعصر (نسبة
-/// ظلّ) والظهر (الزوال) فلا تتأثّر، والعشاء الفاصلي (أم القرى/قطر) يتبع المغرب.
-/// جداول أم القرى لا تحتسب الارتفاع، فالمغرب معه يتأخّر عنها (الرياض: ~4 دقائق).
+/// [horizon] = أفق المكان إن قاسه المستخدم (`activeHorizonProvider`)، وبدونه الأفق
+/// مستوٍ كجداول أم القرى. الأفق الأخفض من الراصد يخصّ **رؤية قرص الشمس** فقط: يقدّم
+/// **الشروق** ويؤخّر **المغرب**، كلٌّ بحسب جهته؛ أمّا الفجر والعشاء (زاويتا شفق)
+/// والعصر (نسبة ظلّ) والظهر (الزوال) فلا تتأثّر، والعشاء الفاصلي (أم القرى/قطر) يتبع
+/// المغرب. ارتفاع المدينة عن سطح البحر لا يدخل في شيء من ذلك.
 ///
 /// وفي أم القرى يكون العشاء = المغرب + 90 دقيقة، **و120 دقيقة في رمضان** رسمياً؛
 /// نحدِّد رمضان من التاريخ الهجري لليلة التي تبدأ بمغرب [date] (مع [hijriAdjust]).
@@ -27,23 +27,21 @@ DayTimes computeDayTimes(
   CalculationMethod method, {
   int hijriAdjust = 0,
   Map<int, int> adjustments = const {},
-  double horizonHeight = 0,
+  HorizonProfile? horizon,
 }) {
   final params = method.getParameters();
   final pt = _timesRoundedUp(loc, date, params);
 
   // التصحيح يُضاف قبل الرفع إلى الدقيقة لا بعده، فيُقرَّب الوقت مرة واحدة.
-  final dt = Duration(
-      milliseconds:
-          (elevationDeltaMinutes(loc.latitude, date, horizonHeight) * 60000)
-              .round());
-  final maghrib = _timesRoundedUp(loc, date, params, shift: dt).maghrib;
-  final sunrise = _timesRoundedUp(loc, date, params, shift: -dt).sunrise;
+  final later = horizon?.sunsetDelay(date) ?? Duration.zero;
+  final earlier = horizon?.sunriseAdvance(date) ?? Duration.zero;
+  final maghrib = _timesRoundedUp(loc, date, params, shift: later).maghrib;
+  final sunrise = _timesRoundedUp(loc, date, params, shift: -earlier).sunrise;
 
   // الغروب نفسه: يسبق المغرب في الطرق التي تضيف إليه دقائق (دبي، تركيا…) أو تجعله
   // بزاوية شفق (طهران).
   final sunset = _timesRoundedUp(
-          loc, date, method.getParameters()..maghribAngle = null, shift: dt)
+          loc, date, method.getParameters()..maghribAngle = null, shift: later)
       .maghrib
       .subtract(Duration(
           minutes:

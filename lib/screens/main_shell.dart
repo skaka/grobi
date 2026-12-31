@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
-import '../providers/altitude_provider.dart';
 import '../providers/announcements_provider.dart';
 import '../providers/location_provider.dart';
 import '../providers/settings_provider.dart';
@@ -116,7 +115,7 @@ class _MainShellState extends ConsumerState<MainShell>
       // تثبيتات وصلت عبر FCM والتطبيق في الخلفية خُزّنت من عزلة مستقلة.
       ref.read(announcementsProvider.notifier).reloadFromStore();
       // نافذة إذن أو شريط الإشعارات لا يُعدّان خروجاً من التطبيق.
-      if (_wasInBackground) _refreshReadings();
+      if (_wasInBackground) _refreshLocation();
       _wasInBackground = false;
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
@@ -127,12 +126,10 @@ class _MainShellState extends ConsumerState<MainShell>
     }
   }
 
-  /// قراءة جديدة عند كل فتح للتطبيق (الإقلاع الأول تتكفّل به المزوّدات نفسها).
-  void _refreshReadings() {
+  /// موقع جديد عند كل فتح للتطبيق (الإقلاع الأول يتكفّل به المزوّد نفسه).
+  void _refreshLocation() {
     final location = ref.read(locationProvider.notifier)..onForeground();
-    if (ref.read(settingsProvider).autoHeight) {
-      ref.read(phoneAltitudeProvider.notifier).refresh();
-    } else if (!ref.read(locationProvider).isManual) {
+    if (!ref.read(locationProvider).isManual) {
       location.refreshFromGps(request: false);
     }
   }

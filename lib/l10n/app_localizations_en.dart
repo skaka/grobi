@@ -34,7 +34,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locationRationaleBody =>
-      'The app calculates prayer times, sunset and the Qibla direction for your location and height. Choose the “precise” location so your height can be measured. Your location stays on your device and is never sent to any server.\n\nYou can pick your city manually instead.';
+      'The app calculates prayer times, sunset and the Qibla direction for your location. Your exact location is never sent to any server.\n\nYou can pick your city manually instead.';
 
   @override
   String get notNow => 'Not now';
@@ -316,74 +316,88 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sectionAdvanced => 'Advanced';
 
   @override
-  String get autoHeightTitle => 'Take height from the phone';
+  String get horizonTitle => 'Horizon correction';
 
   @override
-  String get autoHeightDescription =>
-      'GPS measures your height above sea level and applies it to sunset and sunrise, so Maghrib is later and sunrise earlier than Umm al-Qura.';
+  String get horizonOff => 'No horizon correction';
 
   @override
-  String get autoHeightMeasuring => 'Measuring… works best in the open.';
+  String get horizonNotNeeded => 'The horizon here changes nothing';
 
   @override
-  String autoHeightValue(String height, String accuracy) {
-    return '$height m above sea level (±$accuracy m)';
+  String get horizonAway => 'You left the measured place. Measure here.';
+
+  @override
+  String get horizonWorking => 'Calculating…';
+
+  @override
+  String get horizonDetails => 'Details';
+
+  @override
+  String get horizonExplanation =>
+      'If the land around you is lower than you, as on a cliff edge or in a tower, the sun sets later and rises earlier for you. This is worked out from terrain maps toward sunrise and sunset, then works all year without internet.\n\nYour city\'s height above sea level changes nothing.';
+
+  @override
+  String get horizonDownloadNote =>
+      'Downloads 6 to 15 MB from a public map server, which sees your approximate area, not your exact location.';
+
+  @override
+  String get horizonFloor => 'Floor (0 = ground)';
+
+  @override
+  String get horizonMeasure => 'Measure horizon';
+
+  @override
+  String get horizonMeasureAgain => 'Measure again';
+
+  @override
+  String get horizonLocating =>
+      'Finding your exact place… works best in the open.';
+
+  @override
+  String horizonDownloading(String percent) {
+    return 'Downloading terrain… $percent%';
   }
 
   @override
-  String autoHeightEffect(String minutes) {
-    return 'Delays Maghrib and advances sunrise by about $minutes min.';
+  String horizonLater(String minutes) {
+    return '$minutes min later';
   }
 
   @override
-  String get autoHeightHorizonNote =>
-      'In a flat high city such as Riyadh the horizon is at city level, so this delay goes beyond the visible sunset.';
-
-  @override
-  String get autoHeightNeedsGps =>
-      'Needs your GPS location; the current one is not from GPS.';
-
-  @override
-  String get autoHeightNeedsPrecise =>
-      'Needs the “precise” location permission. Allow it, then measure again.';
-
-  @override
-  String get autoHeightGpsOff =>
-      'Location is turned off. Turn it on, then measure again.';
-
-  @override
-  String get autoHeightNoFix => 'Could not measure. Try in the open.';
-
-  @override
-  String get autoHeightUnsupported => 'This device does not provide height.';
-
-  @override
-  String get autoHeightRemeasure => 'Measure again';
-
-  @override
-  String heightApplied(String height, String minutes) {
-    return 'Height $height m, Maghrib $minutes min later';
+  String horizonEarlier(String minutes) {
+    return '$minutes min earlier';
   }
 
   @override
-  String get heightOff => 'Calculated without height';
+  String get horizonNoChange => 'No change';
 
   @override
-  String get heightMeasuring => 'Measuring height…';
+  String get horizonToday => 'Today at your place';
 
   @override
-  String heightMissing(String reason) {
-    return 'No height: $reason';
-  }
+  String get horizonUnsteady =>
+      'You are near an edge, so moving a few metres can change the result. Measure again whenever you move.';
 
   @override
-  String get heightMeasure => 'Measure';
+  String get horizonApply => 'Apply';
 
   @override
-  String get heightCancel => 'Turn off';
+  String get horizonTurnOff => 'Turn off';
 
   @override
-  String get heightUse => 'Turn on';
+  String get horizonDownloadFailed =>
+      'Could not download the terrain. Check your internet, then try again.';
+
+  @override
+  String get horizonUnsupported => 'Not available at your location.';
+
+  @override
+  String get gpsImprecise =>
+      'Needs the “precise” location permission. Allow it, then try again.';
+
+  @override
+  String get terrainCredits => 'Terrain data sources';
 
   @override
   String get showSolarTimeTitle => 'Show true solar time';
@@ -391,26 +405,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get showSolarTimeDescription =>
       'Sun time at your location (12:00 at solar noon). For information only; prayer times do not change.';
-
-  @override
-  String get horizonTitle => 'Height above the surrounding horizon';
-
-  @override
-  String get horizonDescription =>
-      'For observers overlooking a lower horizon (a mountain above the sea). Delays Maghrib and advances sunrise — keep it off to match Umm al-Qura.';
-
-  @override
-  String get off => 'Off';
-
-  @override
-  String get horizonDialogTitle => 'Height above the surrounding horizon (m)';
-
-  @override
-  String get horizonDialogHint =>
-      'e.g. 300 — not your city\'s altitude above sea level';
-
-  @override
-  String get turnOff => 'Turn off';
 
   @override
   String get save => 'Save';
@@ -426,11 +420,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get languageDevice => 'Device language';
-
-  @override
-  String meters(String value) {
-    return '$value m';
-  }
 
   @override
   String get methodUmmAlQura => 'Umm al-Qura (Saudi Arabia)';

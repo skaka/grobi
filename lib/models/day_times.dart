@@ -7,7 +7,7 @@ extension PrayerKindName on PrayerKind {
       this != PrayerKind.sunrise && this != PrayerKind.midnight;
 }
 
-/// مواقيت يوم واحد بعد تصحيح الارتفاع (كلها بتوقيت الجهاز المحلي).
+/// مواقيت يوم واحد بعد تصحيح الأفق (كلها بتوقيت الجهاز المحلي).
 /// [maghrib] = الغروب المصحّح، وهو ما يغذّي الساعة الغروبية.
 class DayTimes {
   final DateTime fajr;

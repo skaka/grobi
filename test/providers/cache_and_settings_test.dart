@@ -37,6 +37,9 @@ void main() {
       'settings.autoCalibrate': true,
       'announcements.calibrated': ['ramadan_1447:1'],
       'settings.manualAltitude': 612.0,
+      'settings.autoHeight': true,
+      'settings.horizonHeight': 300.0,
+      'altitude.last': '{"meters":612}',
       'settings.hijriAdjust': 1,
     });
     final container = ProviderContainer();
@@ -46,7 +49,14 @@ void main() {
     final p = await SharedPreferences.getInstance();
     expect(p.containsKey('settings.autoCalibrate'), isFalse);
     expect(p.containsKey('announcements.calibrated'), isFalse);
-    expect(p.containsKey('settings.manualAltitude'), isFalse);
+    for (final key in [
+      'settings.manualAltitude',
+      'settings.autoHeight',
+      'settings.horizonHeight',
+      'altitude.last',
+    ]) {
+      expect(p.containsKey(key), isFalse, reason: key);
+    }
     expect(container.read(settingsProvider).hijriAdjust, 1,
         reason: 'الإعدادات الباقية لا تُمَسّ');
   });

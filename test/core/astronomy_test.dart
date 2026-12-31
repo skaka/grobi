@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timer_grobi/core/astronomy.dart';
 import 'package:timer_grobi/core/solar_time.dart';
-import 'package:timer_grobi/core/elevation.dart';
 
 void main() {
   group('astronomy — معادلة الزمن', () {
@@ -55,33 +54,6 @@ void main() {
       final mecca = solarTime(instant, 39.8).totalMinutes;
       final zero = solarTime(instant, 0).totalMinutes;
       expect(mecca - zero, closeTo(39.8 / 15 * 60, 1.0));
-    });
-  });
-
-  group('elevation — تصحيح الارتفاع', () {
-    final date = DateTime.utc(2025, 6, 15, 12);
-
-    test('ارتفاع صفر ⇒ 0', () {
-      expect(elevationDeltaMinutes(21.4, date, 0), 0.0);
-    });
-
-    test('ارتفاع سالب ⇒ 0', () {
-      expect(elevationDeltaMinutes(21.4, date, -5), 0.0);
-    });
-
-    test('مكة (277م) ⇒ ~2.7 دقيقة', () {
-      expect(elevationDeltaMinutes(21.4, date, 277),
-          inInclusiveRange(2.0, 3.5));
-    });
-
-    test('1000م ⇒ ~5 دقائق', () {
-      expect(elevationDeltaMinutes(21.4, date, 1000),
-          inInclusiveRange(4.0, 6.5));
-    });
-
-    test('منطقة قطبية (NaN) ⇒ 0', () {
-      expect(elevationDeltaMinutes(80, DateTime.utc(2025, 6, 21, 12), 1000),
-          0.0);
     });
   });
 }

@@ -11,7 +11,14 @@ import '../models/location_data.dart';
 import '../services/geomagnetic.dart';
 
 /// نتيجة محاولة تحديد الموقع من GPS (ليعرض الواجهة سبب الفشل).
-enum GpsResult { ok, serviceDisabled, denied, deniedForever, unavailable }
+enum GpsResult {
+  ok,
+  serviceDisabled,
+  denied,
+  deniedForever,
+  imprecise, // مُنح «الموقع التقريبي» والمطلوب دقيق
+  unavailable,
+}
 
 /// يوفّر موقع المستخدم: يبدأ بالمخزّن/الافتراضي فوراً، ثم يحدّثه من GPS **إن كان
 /// الإذن ممنوحاً مسبقاً** — طلب الإذن نفسه لا يجري إلا بفعل صريح من الواجهة
@@ -112,11 +119,63 @@ class LocationNotifier extends Notifier<LocationData> {
     }
   }
 
+  /// موقع بدقّة الأمتار وخطؤه بالمتر، بفعل صريح من المستخدم (قياس الأفق). يطلب
+  /// الموقع الدقيق إن لم يُمنح إلا التقريبي.
+  Future<(GpsResult, double)> locatePrecisely() async {
+    const enough = 15.0, worst = 50.0; // متر
+    const limit = Duration(seconds: 40), refining = Duration(seconds: 12);
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        return (GpsResult.serviceDisabled, 0.0);
+      }
+      Future<bool> reduced() async =>
+          await Geolocator.getLocationAccuracy() ==
+          LocationAccuracyStatus.reduced;
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied || await reduced()) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.deniedForever) {
+        return (GpsResult.deniedForever, 0.0);
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.unableToDetermine) {
+        return (GpsResult.denied, 0.0);
+      }
+      if (await reduced()) return (GpsResult.imprecise, 0.0);
+
+      // أول قراءة قد تكون من أبراج الاتصال؛ نعيدها حتى تلتقط الأقمار.
+      Position? best;
+      final clock = Stopwatch()..start();
+      while (clock.elapsed <
+              (best == null || best.accuracy > worst ? limit : refining) &&
+          (best == null || best.accuracy > enough)) {
+        try {
+          final pos = await Geolocator.getCurrentPosition(
+              locationSettings: LocationSettings(
+                  accuracy: LocationAccuracy.best,
+                  timeLimit: limit - clock.elapsed));
+          if (best == null || pos.accuracy < best.accuracy) best = pos;
+        } on TimeoutException {
+          break;
+        }
+        await Future<void>.delayed(const Duration(seconds: 1));
+      }
+      if (best == null || best.accuracy > worst) {
+        return (GpsResult.unavailable, 0.0);
+      }
+      await _apply(best);
+      _watchMovement(LocationAccuracy.medium);
+      return (GpsResult.ok, best.accuracy);
+    } catch (_) {
+      return (GpsResult.unavailable, 0.0);
+    }
+  }
+
   Future<void> _apply(Position pos) {
     state = LocationData(
       latitude: pos.latitude,
       longitude: pos.longitude,
-      altitude: pos.altitude,
       source: LocationSource.gps,
     );
     return _save();
@@ -225,6 +284,8 @@ String? gpsResultMessage(GpsResult r) {
       return tr.gpsDenied;
     case GpsResult.deniedForever:
       return tr.gpsDeniedForever;
+    case GpsResult.imprecise:
+      return tr.gpsImprecise;
     case GpsResult.unavailable:
       return tr.gpsUnavailable;
   }

@@ -3,21 +3,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/countries.dart';
-import '../core/elevation.dart';
 import '../core/format_utils.dart';
 import '../core/prayer_service.dart';
 import '../l10n/l10n.dart';
-import '../models/app_settings.dart';
 import '../models/location_data.dart';
-import '../providers/altitude_provider.dart';
 import '../providers/announcements_provider.dart';
 import '../providers/countries_provider.dart';
+import '../providers/horizon_provider.dart';
 import '../providers/location_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/time_providers.dart';
 import '../services/fcm_service.dart';
 import '../theme.dart';
-import '../widgets/height_bar.dart';
+import '../widgets/horizon_bar.dart';
 import '../widgets/location_picker.dart';
 import 'about_screen.dart';
 
@@ -68,11 +66,7 @@ class SettingsScreen extends ConsumerWidget {
                 _countryPicker(l10n, ref, settings.countryCode),
                 const SizedBox(height: 20),
                 _sectionTitle(l10n.sectionAdvanced),
-                _autoHeight(l10n, ref, settings, loc),
-                if (!settings.autoHeight) ...[
-                  const SizedBox(height: 10),
-                  _horizonControl(context, ref, settings.horizonHeight),
-                ],
+                _horizonTile(context, ref),
                 const SizedBox(height: 10),
                 _showSolarTime(l10n, ref, settings.showSolarTime),
                 const SizedBox(height: 20),
@@ -274,101 +268,41 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  /// أخذ الارتفاع من GPS الجوال (مفعّل افتراضياً). نعرض القراءة وأثرها بالدقائق كي لا
-  /// يُفاجأ المستخدم بفرق المغرب عن أم القرى.
-  Widget _autoHeight(
-      AppLocalizations l10n, WidgetRef ref, AppSettings settings, LocationData loc) {
-    const muted = TextStyle(color: AppColors.muted, fontSize: 12);
-    final on = settings.autoHeight;
+  /// تصحيح الأفق: متوقّف ما لم يقِسه المستخدم، فالمواقيت تطابق أم القرى.
+  Widget _horizonTile(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     return _card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+      child: InkWell(
+        onTap: () => showHorizonSheet(context),
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
             children: [
-              const Icon(Icons.height, color: AppColors.gold, size: 20),
+              const Icon(Icons.landscape_outlined,
+                  color: AppColors.gold, size: 20),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(l10n.autoHeightTitle,
-                    style:
-                        const TextStyle(color: AppColors.onDark, fontSize: 14)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.horizonTitle,
+                        style: const TextStyle(
+                            color: AppColors.onDark, fontSize: 14)),
+                    const SizedBox(height: 2),
+                    Text(
+                        horizonStatus(l10n, ref.watch(horizonProvider),
+                            ref.watch(activeHorizonProvider)),
+                        style: const TextStyle(
+                            color: AppColors.muted, fontSize: 12)),
+                  ],
+                ),
               ),
-              Switch(
-                value: on,
-                onChanged: (enabled) => enabled
-                    ? ref.read(phoneAltitudeProvider.notifier).enable()
-                    : ref.read(settingsProvider.notifier).setAutoHeight(false),
-              ),
-            ],
-          ),
-          Text(l10n.autoHeightDescription, style: muted),
-          if (on) _autoHeightStatus(l10n, ref, loc),
-          const SizedBox(height: 8),
-        ],
-      ),
-    );
-  }
-
-  Widget _autoHeightStatus(
-      AppLocalizations l10n, WidgetRef ref, LocationData loc) {
-    final altitude = ref.watch(phoneAltitudeProvider);
-    final height = ref.watch(effectiveHeightProvider);
-    final reading = altitude.reading;
-    final applies = reading != null && reading.appliesTo(loc);
-    final minutes =
-        elevationDeltaMinutes(loc.latitude, DateTime.now(), height);
-
-    final String status;
-    if (altitude.measuring) {
-      status = l10n.autoHeightMeasuring;
-    } else if (applies) {
-      status = l10n.autoHeightValue(localDigits('${reading.meters.round()}'),
-          localDigits('${reading.accuracy.round()}'));
-    } else {
-      status = altitudeProblem(l10n, altitude, loc);
-    }
-
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 8),
-              Text(status,
-                  style: const TextStyle(
-                      color: AppColors.gold,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700)),
-              if (applies && minutes > 0) ...[
-                Text(l10n.autoHeightEffect(
-                    localDigits(minutes.toStringAsFixed(1))),
-                    style:
-                        const TextStyle(color: AppColors.onDark, fontSize: 12)),
-                Text(l10n.autoHeightHorizonNote,
-                    style:
-                        const TextStyle(color: AppColors.muted, fontSize: 12)),
-              ],
+              const Icon(Icons.chevron_right, color: AppColors.muted),
             ],
           ),
         ),
-        if (!loc.isManual)
-          altitude.measuring
-              ? const Padding(
-                  padding: EdgeInsets.all(14),
-                  child: SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2)),
-                )
-              : IconButton(
-                  tooltip: l10n.autoHeightRemeasure,
-                  onPressed: () => ref
-                      .read(phoneAltitudeProvider.notifier)
-                      .refresh(request: true),
-                  icon: const Icon(Icons.refresh, color: AppColors.gold),
-                ),
-      ],
+      ),
     );
   }
 
@@ -401,81 +335,6 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  /// ارتفاع الراصد **فوق الأفق المحيط** — لا ارتفاع المدينة. يظهر حين يُلغى التلقائي.
-  Widget _horizonControl(BuildContext context, WidgetRef ref, double height) {
-    final l10n = context.l10n;
-    return _card(
-      child: Row(
-        children: [
-          const Icon(Icons.terrain_outlined, color: AppColors.gold, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.horizonTitle,
-                    style:
-                        const TextStyle(color: AppColors.onDark, fontSize: 14)),
-                const SizedBox(height: 2),
-                Text(l10n.horizonDescription,
-                    style:
-                        const TextStyle(color: AppColors.muted, fontSize: 12)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-              height > 0
-                  ? l10n.meters(localDigits('${height.round()}'))
-                  : l10n.off,
-              style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.onDark)),
-          IconButton(
-            onPressed: () => _editHorizon(context, ref, height),
-            icon: const Icon(Icons.edit, color: AppColors.gold, size: 18),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _editHorizon(
-      BuildContext context, WidgetRef ref, double current) async {
-    final l10n = context.l10n;
-    final controller = TextEditingController(
-        text: current > 0 ? current.round().toString() : '');
-    final result = await showDialog<double>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: Text(l10n.horizonDialogTitle,
-            style: const TextStyle(color: AppColors.onDark, fontSize: 18)),
-        content: TextField(
-          controller: controller,
-          keyboardType: TextInputType.number,
-          style: const TextStyle(color: AppColors.onDark),
-          decoration: InputDecoration(hintText: l10n.horizonDialogHint),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, 0.0),
-            child: Text(l10n.turnOff),
-          ),
-          TextButton(
-            onPressed: () =>
-                Navigator.pop(ctx, parseLocalizedDouble(controller.text)),
-            child: Text(l10n.save),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    if (result == null || result.isNaN) return;
-    ref.read(settingsProvider.notifier).setHorizonHeight(result);
   }
 
   Widget _countryPicker(

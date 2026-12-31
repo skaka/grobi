@@ -146,7 +146,7 @@ abstract class AppLocalizations {
   /// No description provided for @locationRationaleBody.
   ///
   /// In ar, this message translates to:
-  /// **'يحسب التطبيق مواقيت الصلاة ووقت الغروب واتجاه القبلة لموقعك وارتفاعك. اختر الموقع «الدقيق» كي يُقاس الارتفاع. يبقى موقعك على جهازك ولا يُرسَل إلى أي خادم.\n\nويمكنك بدلاً من ذلك اختيار مدينتك يدوياً.'**
+  /// **'يحسب التطبيق مواقيت الصلاة ووقت الغروب واتجاه القبلة لموقعك. لا يُرسَل موقعك الدقيق إلى أي خادم.\n\nويمكنك بدلاً من ذلك اختيار مدينتك يدوياً.'**
   String get locationRationaleBody;
 
   /// No description provided for @notNow.
@@ -635,119 +635,149 @@ abstract class AppLocalizations {
   /// **'متقدّم'**
   String get sectionAdvanced;
 
-  /// No description provided for @autoHeightTitle.
+  /// No description provided for @horizonTitle.
   ///
   /// In ar, this message translates to:
-  /// **'أخذ الارتفاع من الجوال'**
-  String get autoHeightTitle;
+  /// **'تصحيح الأفق'**
+  String get horizonTitle;
 
-  /// No description provided for @autoHeightDescription.
+  /// No description provided for @horizonOff.
   ///
   /// In ar, this message translates to:
-  /// **'يقيس GPS ارتفاعك عن سطح البحر ويُدخله في الغروب والشروق، فيتأخّر المغرب ويتقدّم الشروق عن تقويم أم القرى.'**
-  String get autoHeightDescription;
+  /// **'المواقيت بلا تصحيح أفق'**
+  String get horizonOff;
 
-  /// No description provided for @autoHeightMeasuring.
+  /// No description provided for @horizonNotNeeded.
   ///
   /// In ar, this message translates to:
-  /// **'جارٍ القياس… الأفضل في مكان مكشوف.'**
-  String get autoHeightMeasuring;
+  /// **'الأفق هنا لا يغيّر المواقيت'**
+  String get horizonNotNeeded;
 
-  /// No description provided for @autoHeightValue.
+  /// No description provided for @horizonAway.
   ///
   /// In ar, this message translates to:
-  /// **'{height} م فوق سطح البحر (±{accuracy} م)'**
-  String autoHeightValue(String height, String accuracy);
+  /// **'ابتعدت عن مكان القياس. أعده هنا.'**
+  String get horizonAway;
 
-  /// No description provided for @autoHeightEffect.
+  /// No description provided for @horizonWorking.
   ///
   /// In ar, this message translates to:
-  /// **'يؤخّر المغرب ويقدّم الشروق نحو {minutes} د.'**
-  String autoHeightEffect(String minutes);
+  /// **'جارٍ الحساب…'**
+  String get horizonWorking;
 
-  /// No description provided for @autoHeightHorizonNote.
+  /// No description provided for @horizonDetails.
   ///
   /// In ar, this message translates to:
-  /// **'في مدينة مستوية مرتفعة كالرياض يكون الأفق بمستوى المدينة، فيزيد هذا التأخير على الغروب المرئي.'**
-  String get autoHeightHorizonNote;
+  /// **'تفاصيل'**
+  String get horizonDetails;
 
-  /// No description provided for @autoHeightNeedsGps.
+  /// No description provided for @horizonExplanation.
   ///
   /// In ar, this message translates to:
-  /// **'يحتاج موقعك من GPS، والموقع الحالي ليس منه.'**
-  String get autoHeightNeedsGps;
+  /// **'إذا كانت الأرض حولك أخفض منك، كحافة جبل أو برج، تأخّر غياب الشمس عنك وتقدّم شروقها. يُحسب ذلك من خرائط التضاريس في اتجاه الشروق والغروب، ثم يعمل طوال السنة بلا إنترنت.\n\nارتفاع المدينة عن سطح البحر لا يغيّر شيئاً.'**
+  String get horizonExplanation;
 
-  /// No description provided for @autoHeightNeedsPrecise.
+  /// No description provided for @horizonDownloadNote.
   ///
   /// In ar, this message translates to:
-  /// **'يحتاج إذن الموقع «الدقيق». اسمح به ثم أعد القياس.'**
-  String get autoHeightNeedsPrecise;
+  /// **'يحمّل من ٦ إلى ١٥ م.ب من خادم خرائط عام، فتصله منطقتك التقريبية لا موقعك الدقيق.'**
+  String get horizonDownloadNote;
 
-  /// No description provided for @autoHeightGpsOff.
+  /// No description provided for @horizonFloor.
   ///
   /// In ar, this message translates to:
-  /// **'خدمة الموقع متوقّفة. فعّلها ثم أعد القياس.'**
-  String get autoHeightGpsOff;
+  /// **'الطابق (٠ = على الأرض)'**
+  String get horizonFloor;
 
-  /// No description provided for @autoHeightNoFix.
+  /// No description provided for @horizonMeasure.
   ///
   /// In ar, this message translates to:
-  /// **'تعذّر القياس. جرّب في مكان مكشوف.'**
-  String get autoHeightNoFix;
+  /// **'قياس الأفق'**
+  String get horizonMeasure;
 
-  /// No description provided for @autoHeightUnsupported.
-  ///
-  /// In ar, this message translates to:
-  /// **'هذا الجهاز لا يوفّر الارتفاع.'**
-  String get autoHeightUnsupported;
-
-  /// No description provided for @autoHeightRemeasure.
+  /// No description provided for @horizonMeasureAgain.
   ///
   /// In ar, this message translates to:
   /// **'إعادة القياس'**
-  String get autoHeightRemeasure;
+  String get horizonMeasureAgain;
 
-  /// No description provided for @heightApplied.
+  /// No description provided for @horizonLocating.
   ///
   /// In ar, this message translates to:
-  /// **'الارتفاع {height} م، يؤخّر المغرب {minutes} د'**
-  String heightApplied(String height, String minutes);
+  /// **'جارٍ تحديد مكانك بدقّة… الأفضل في مكان مكشوف.'**
+  String get horizonLocating;
 
-  /// No description provided for @heightOff.
+  /// No description provided for @horizonDownloading.
   ///
   /// In ar, this message translates to:
-  /// **'المواقيت محسوبة بلا ارتفاع'**
-  String get heightOff;
+  /// **'جارٍ تحميل التضاريس… {percent}٪'**
+  String horizonDownloading(String percent);
 
-  /// No description provided for @heightMeasuring.
+  /// No description provided for @horizonLater.
   ///
   /// In ar, this message translates to:
-  /// **'جارٍ قياس الارتفاع…'**
-  String get heightMeasuring;
+  /// **'يتأخّر {minutes} د'**
+  String horizonLater(String minutes);
 
-  /// No description provided for @heightMissing.
+  /// No description provided for @horizonEarlier.
   ///
   /// In ar, this message translates to:
-  /// **'بلا ارتفاع: {reason}'**
-  String heightMissing(String reason);
+  /// **'يتقدّم {minutes} د'**
+  String horizonEarlier(String minutes);
 
-  /// No description provided for @heightMeasure.
+  /// No description provided for @horizonNoChange.
   ///
   /// In ar, this message translates to:
-  /// **'قياس'**
-  String get heightMeasure;
+  /// **'بلا تغيير'**
+  String get horizonNoChange;
 
-  /// No description provided for @heightCancel.
+  /// No description provided for @horizonToday.
   ///
   /// In ar, this message translates to:
-  /// **'إلغاء'**
-  String get heightCancel;
+  /// **'اليوم في مكانك'**
+  String get horizonToday;
 
-  /// No description provided for @heightUse.
+  /// No description provided for @horizonUnsteady.
   ///
   /// In ar, this message translates to:
-  /// **'احتساب'**
-  String get heightUse;
+  /// **'أنت قرب حافة، وقد تتغيّر النتيجة إذا تحرّكت أمتاراً. أعد القياس كلما غيّرت مكانك.'**
+  String get horizonUnsteady;
+
+  /// No description provided for @horizonApply.
+  ///
+  /// In ar, this message translates to:
+  /// **'تطبيق'**
+  String get horizonApply;
+
+  /// No description provided for @horizonTurnOff.
+  ///
+  /// In ar, this message translates to:
+  /// **'إيقاف التصحيح'**
+  String get horizonTurnOff;
+
+  /// No description provided for @horizonDownloadFailed.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعذّر تحميل التضاريس. تحقّق من الإنترنت ثم أعد المحاولة.'**
+  String get horizonDownloadFailed;
+
+  /// No description provided for @horizonUnsupported.
+  ///
+  /// In ar, this message translates to:
+  /// **'غير متاح في موقعك.'**
+  String get horizonUnsupported;
+
+  /// No description provided for @gpsImprecise.
+  ///
+  /// In ar, this message translates to:
+  /// **'يحتاج إذن الموقع «الدقيق». اسمح به ثم أعد المحاولة.'**
+  String get gpsImprecise;
+
+  /// No description provided for @terrainCredits.
+  ///
+  /// In ar, this message translates to:
+  /// **'مصادر بيانات التضاريس'**
+  String get terrainCredits;
 
   /// No description provided for @showSolarTimeTitle.
   ///
@@ -760,42 +790,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'وقت الشمس في موقعك (١٢:٠٠ عند الزوال). للاطّلاع فقط، ولا يغيّر المواقيت.'**
   String get showSolarTimeDescription;
-
-  /// No description provided for @horizonTitle.
-  ///
-  /// In ar, this message translates to:
-  /// **'الارتفاع فوق الأفق المحيط'**
-  String get horizonTitle;
-
-  /// No description provided for @horizonDescription.
-  ///
-  /// In ar, this message translates to:
-  /// **'لمن يطلّ على أفق منخفض (جبل فوق البحر). يؤخّر المغرب ويقدّم الشروق — اتركه معطّلاً لمطابقة أم القرى.'**
-  String get horizonDescription;
-
-  /// No description provided for @off.
-  ///
-  /// In ar, this message translates to:
-  /// **'معطّل'**
-  String get off;
-
-  /// No description provided for @horizonDialogTitle.
-  ///
-  /// In ar, this message translates to:
-  /// **'الارتفاع فوق الأفق المحيط (متر)'**
-  String get horizonDialogTitle;
-
-  /// No description provided for @horizonDialogHint.
-  ///
-  /// In ar, this message translates to:
-  /// **'مثال: 300 — لا ارتفاع المدينة عن البحر'**
-  String get horizonDialogHint;
-
-  /// No description provided for @turnOff.
-  ///
-  /// In ar, this message translates to:
-  /// **'تعطيل'**
-  String get turnOff;
 
   /// No description provided for @save.
   ///
@@ -826,12 +820,6 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'لغة الجهاز'**
   String get languageDevice;
-
-  /// No description provided for @meters.
-  ///
-  /// In ar, this message translates to:
-  /// **'{value} م'**
-  String meters(String value);
 
   /// No description provided for @methodUmmAlQura.
   ///

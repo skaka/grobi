@@ -3,10 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/format_utils.dart';
+import '../core/horizon.dart';
 import '../l10n/l10n.dart';
 import '../models/app_settings.dart';
 import '../models/location_data.dart';
-import '../providers/altitude_provider.dart';
+import '../providers/horizon_provider.dart';
 import '../providers/location_provider.dart';
 import '../providers/settings_provider.dart';
 import '../services/announcements_api.dart';
@@ -99,7 +100,7 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _snapshotCard(settings, loc, ref.watch(effectiveHeightProvider)),
+            _snapshotCard(settings, loc, ref.watch(activeHorizonProvider)),
             const SizedBox(height: 12),
             _card(
               child: Row(
@@ -178,7 +179,15 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
     );
   }
 
-  Widget _snapshotCard(AppSettings settings, LocationData loc, double height) {
+  static String _horizonSummary(HorizonProfile h) {
+    String minutes(Duration d) =>
+        (d.inMilliseconds / Duration.millisecondsPerMinute).toStringAsFixed(1);
+    final today = DateTime.now();
+    return toArabicDigits('المغرب +${minutes(h.sunsetDelay(today))}، '
+        'الشروق −${minutes(h.sunriseAdvance(today))} (طابق ${h.floor})');
+  }
+
+  Widget _snapshotCard(AppSettings settings, LocationData loc, HorizonProfile? horizon) {
     String adj(int a) => a > 0 ? '+$a' : '$a';
     return _card(
       child: Column(
@@ -193,9 +202,7 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
           _row('الدولة', settings.countryCode ?? '—'),
           _row('الخادم', kAnnouncementsBaseUrl),
           _row('الموقع', locationSourceLabel(loc)),
-          _row('الارتفاع في الحساب',
-              toArabicDigits('${height.round()} م '
-                  '(${settings.autoHeight ? 'من الجوال' : 'يدوي'})')),
+          _row('تصحيح الأفق', horizon == null ? '—' : _horizonSummary(horizon)),
         ],
       ),
     );

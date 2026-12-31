@@ -10,7 +10,7 @@ import '../providers/settings_provider.dart';
 import '../providers/time_providers.dart';
 import '../theme.dart';
 import '../widgets/fit_page.dart';
-import '../widgets/height_bar.dart';
+import '../widgets/horizon_bar.dart';
 import '../widgets/prayer_tile.dart';
 
 class PrayerScreen extends ConsumerWidget {
@@ -36,7 +36,7 @@ class PrayerScreen extends ConsumerWidget {
           children: [
             _PrayerCountdown(next),
             const SizedBox(height: 2),
-            const HeightBar(),
+            const HorizonBar(),
             const SizedBox(height: 2),
             // الصفوف تتقاسم بقية الشاشة بالتساوي.
             for (final entry in today.ordered)

@@ -9,7 +9,6 @@ void main() {
     test('الافتراضي ليس «يدوياً» بل احتياطي (مكة) بلا ارتفاع', () {
       expect(LocationData.fallback.isFallback, isTrue);
       expect(LocationData.fallback.isManual, isFalse);
-      expect(LocationData.fallback.altitude, 0);
       expect(cityById(LocationData.fallback.cityId)?.nameEn, 'Mecca');
     });
 
