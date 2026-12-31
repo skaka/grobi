@@ -34,7 +34,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locationRationaleBody =>
-      'The app calculates prayer times, sunset and the Qibla direction for your location. Your exact location is never sent to any server.\n\nYou can pick your city manually instead.';
+      'The app calculates prayer times, sunset and the Qibla direction on your device, and your location is not sent to our server. Only the optional “Measure horizon” button reveals your precise location to a public map server, if you tap it.\n\nYou can pick your city manually instead.';
 
   @override
   String get notNow => 'Not now';
@@ -339,10 +339,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get horizonDownloadNote =>
-      'Downloads 6 to 15 MB from a public map server, which sees your approximate area, not your exact location.';
+      'Downloads 6 to 15 MB from a public map server. The request reveals your precise location to it, to within a few hundred metres or less.';
 
   @override
-  String get horizonFloor => 'Floor (0 = ground)';
+  String get horizonHeight =>
+      'Your height above the ground (0 = on the ground)';
+
+  @override
+  String get horizonFloors => 'Floors';
+
+  @override
+  String get horizonMeters => 'Metres';
+
+  @override
+  String horizonSuggestion(String meters) {
+    return 'GPS puts you about $meters m above the ground. Are you in a tall building or a tower?';
+  }
+
+  @override
+  String get horizonSuggestionYes => 'Yes, use it';
+
+  @override
+  String get horizonSuggestionNo => 'No, ignore it';
 
   @override
   String get horizonMeasure => 'Measure horizon';

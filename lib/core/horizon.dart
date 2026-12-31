@@ -9,6 +9,29 @@ const double standardHorizonAngle = 0.833;
 /// `0.0347·√h` درجة تحت الأفق المستوي (القيمة المدقَّقة لارتفاع الشمس الحقيقي).
 const double terrestrialRefraction = 0.144;
 
+/// ارتفاع المستخدم فوق الأرض المحيطة كما أدخله: طوابق أو أمتار.
+class ObserverHeight {
+  static const double floorMeters = 3;
+  static const ground = ObserverHeight.floors(0);
+
+  final int value;
+  final bool inFloors;
+
+  const ObserverHeight.floors(this.value) : inFloors = true;
+  const ObserverHeight.meters(this.value) : inFloors = false;
+
+  double get meters => inFloors ? value * floorMeters : value.toDouble();
+
+  @override
+  bool operator ==(Object other) =>
+      other is ObserverHeight &&
+      other.value == value &&
+      other.inFloors == inFloors;
+
+  @override
+  int get hashCode => Object.hash(value, inFloors);
+}
+
 /// أفق مكان واحد في جهتي الشروق والغروب، لكل أيام السنة.
 ///
 /// ما يؤخّر الغروب ليس الارتفاع عن سطح البحر بل أن يكون **الأفق أخفض من الراصد**:
@@ -22,7 +45,7 @@ class HorizonProfile {
 
   final double latitude;
   final double longitude;
-  final int floor; // طابق الراصد (0 = على الأرض)
+  final ObserverHeight height;
   final bool steady; // false = قرب حافة: خطأ أمتار في الموقع يغيّر النتيجة
   final double firstBearing;
   final List<double> sunriseDips;
@@ -34,7 +57,7 @@ class HorizonProfile {
     required this.firstBearing,
     required this.sunriseDips,
     required this.sunsetDips,
-    this.floor = 0,
+    this.height = ObserverHeight.ground,
     this.steady = true,
   });
 
@@ -86,7 +109,8 @@ class HorizonProfile {
     return {
       'latitude': latitude,
       'longitude': longitude,
-      'floor': floor,
+      'height': height.value,
+      'inFloors': height.inFloors,
       'steady': steady,
       'firstBearing': firstBearing,
       'sunrise': rounded(sunriseDips),
@@ -98,13 +122,16 @@ class HorizonProfile {
     List<double> dips(String key) =>
         [for (final d in json[key] as List) (d as num).toDouble()];
     final sunrise = dips('sunrise'), sunset = dips('sunset');
+    final height = json['height'] as int;
     if (sunrise.isEmpty || sunset.length != sunrise.length) {
       throw const FormatException('horizon profile');
     }
     return HorizonProfile(
       latitude: (json['latitude'] as num).toDouble(),
       longitude: (json['longitude'] as num).toDouble(),
-      floor: json['floor'] as int,
+      height: json['inFloors'] as bool
+          ? ObserverHeight.floors(height)
+          : ObserverHeight.meters(height),
       steady: json['steady'] as bool,
       firstBearing: (json['firstBearing'] as num).toDouble(),
       sunriseDips: sunrise,

@@ -184,7 +184,7 @@ class _DiagnosticsScreenState extends ConsumerState<DiagnosticsScreen> {
         (d.inMilliseconds / Duration.millisecondsPerMinute).toStringAsFixed(1);
     final today = DateTime.now();
     return toArabicDigits('المغرب +${minutes(h.sunsetDelay(today))}، '
-        'الشروق −${minutes(h.sunriseAdvance(today))} (طابق ${h.floor})');
+        'الشروق −${minutes(h.sunriseAdvance(today))} (فوق الأرض ${h.height.meters.round()} م)');
   }
 
   Widget _snapshotCard(AppSettings settings, LocationData loc, HorizonProfile? horizon) {

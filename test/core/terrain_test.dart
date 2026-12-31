@@ -40,11 +40,17 @@ void main() {
 
     test('برج 100م على هضبة مستوية ⇒ أثر 100م لا أثر ارتفاع الهضبة', () {
       final h =
-          computeHorizon(lat, lon, terrainOf((_, _) => 1000), floor: 33);
+          computeHorizon(lat, lon, terrainOf((_, _) => 1000),
+              height: const ObserverHeight.meters(100));
       for (final dip in [...h.sunsetDips, ...h.sunriseDips]) {
-        expect(dip, closeTo(0.0347 * math.sqrt(100.7), 0.005));
+        expect(dip, closeTo(0.0347 * math.sqrt(101.7), 0.005));
       }
-      expect(h.floor, 33);
+      expect(
+          computeHorizon(lat, lon, terrainOf((_, _) => 1000),
+                  height: const ObserverHeight.floors(33))
+              .sunsetDips
+              .first,
+          closeTo(0.0347 * math.sqrt(100.7), 0.005));
     });
 
     test('جبل غرباً أعلى من الراصد: لا تقديم للمغرب ولا تأخير', () {
@@ -74,6 +80,18 @@ void main() {
       expect(
           computeHorizon(lat, lon + 0.5, terrain, uncertainty: 400).steady,
           isTrue);
+    });
+  });
+
+  group('الأرض حول المستخدم', () {
+    test('أرض مستوية: ارتفاعها نفسه', () {
+      expect(highestGround(lat, lon, 50, terrainOf((_, _) => 612)), 612);
+    });
+
+    test('أسفل منحدر: تُؤخذ الأرض الأعلى القريبة فلا يبدو كأنه في برج', () {
+      double foot(double la, double lo) => lo < lon + 0.0003 ? 200 : 260;
+      expect(highestGround(lat, lon, 50, terrainOf(foot)), 260);
+      expect(highestGround(lat, lon, 10, terrainOf(foot)), 200);
     });
   });
 

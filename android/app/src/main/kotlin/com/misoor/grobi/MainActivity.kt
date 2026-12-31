@@ -35,6 +35,17 @@ class MainActivity : FlutterActivity() {
                 result.success(field.declination.toDouble())
             }
 
+        // الارتفاع فوق سطح البحر، ليُعرف عند «تصحيح الأفق» هل المستخدم في مبنى مرتفع.
+        val altitudeReader = AltitudeReader(applicationContext)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.misoor.grobi/altitude")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "read") {
+                    altitudeReader.read(call.argument<Int>("timeoutMs")?.toLong() ?: 12_000L, result)
+                } else {
+                    result.notImplemented()
+                }
+            }
+
         // لغة التطبيق في النظام (أندرويد 13+) تتبع اختيار المستخدم داخل التطبيق، كي
         // تُعرض إشعارات الخلفية (مفاتيح title_loc_key) بلغة الواجهة نفسها.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.misoor.grobi/locale")

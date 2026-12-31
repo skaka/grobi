@@ -5,7 +5,7 @@
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>يُستخدم موقعك على جهازك فقط لحساب مواقيت الصلاة ووقت الغروب واتجاه القبلة.</string>
+	<string>يُستخدم موقعك لحساب مواقيت الصلاة ووقت الغروب واتجاه القبلة، ولتصحيح الأفق إن طلبته.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

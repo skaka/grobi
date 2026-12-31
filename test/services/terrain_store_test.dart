@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:timer_grobi/core/horizon.dart';
 import 'package:timer_grobi/core/terrain.dart';
 import 'package:timer_grobi/services/terrain_store.dart';
 
@@ -13,6 +14,7 @@ void main() {
   const lat = 21.0, lon = 42.0;
   late Directory root;
   final plain = terrariumPng((_, _) => 1000);
+  const tower = ObserverHeight.floors(33);
 
   setUp(() => root = Directory.systemTemp.createTempSync('terrain_test'));
   tearDown(() => root.deleteSync(recursive: true));
@@ -46,9 +48,11 @@ void main() {
 
     final offline = store((_) async => throw const SocketException('لا شبكة'));
     final here = await offline.savedHorizon(lat, lon,
-        floor: 33, uncertainty: 100);
-    expect(here!.floor, 33);
+        height: const ObserverHeight.floors(33), uncertainty: 100);
+    expect(here!.height, const ObserverHeight.floors(33));
     expect(here.sunsetDips.first, closeTo(0.348, 0.005));
+    expect(await offline.savedGround(lat, lon, 50), 1000);
+    expect(await offline.savedGround(lat + 1, lon, 50), isNull);
     expect(await offline.savedHorizon(lat + 0.02, lon), isNotNull);
     expect(await offline.savedHorizon(lat + 1, lon), isNull,
         reason: 'منطقة أخرى');
@@ -96,9 +100,9 @@ void main() {
     await s.download(lat, lon);
     final bad = saved().firstWhere((f) => f.path.contains('/10_'));
     bad.writeAsStringSync('<html>');
-    expect(await s.savedHorizon(lat, lon, floor: 33), isNull);
+    expect(await s.savedHorizon(lat, lon, height: tower), isNull);
     expect(bad.existsSync(), isFalse);
     await s.download(lat, lon);
-    expect(await s.savedHorizon(lat, lon, floor: 33), isNotNull);
+    expect(await s.savedHorizon(lat, lon, height: tower), isNotNull);
   });
 }

@@ -12,19 +12,25 @@ class FakeTerrain extends TerrainStore {
   bool steady = true;
   double dip = 1.2;
   int downloads = 0;
-  final asked = <(double lat, int floor, double uncertainty)>[];
+  double ground = 600;
+  final asked = <(double lat, ObserverHeight height, double uncertainty)>[];
   Completer<void>? gate;
 
   @override
   Future<HorizonProfile?> savedHorizon(double lat, double lon,
-      {int floor = 0, double uncertainty = 0}) async {
-    asked.add((lat, floor, uncertainty));
+      {ObserverHeight height = ObserverHeight.ground,
+      double uncertainty = 0}) async {
+    asked.add((lat, height, uncertainty));
     await gate?.future;
     final c = center;
     return c == null || (lat - c).abs() > 0.03
         ? null
-        : evenHorizon(lat, lon, sunset: dip, floor: floor, steady: steady);
+        : evenHorizon(lat, lon, sunset: dip, height: height, steady: steady);
   }
+
+  @override
+  Future<double?> savedGround(double lat, double lon, double radius) async =>
+      ground;
 
   @override
   Future<void> download(double lat, double lon,

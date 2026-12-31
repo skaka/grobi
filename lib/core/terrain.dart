@@ -20,9 +20,8 @@ const double _rad = math.pi / 180;
 /// أبعد ما يُفحص: أفق البحر من قمة 3000 م على نحو 210 كم.
 const double _farthest = 250000;
 
-/// ارتفاع العين فوق الأرض، وارتفاع الطابق.
+/// ارتفاع العين فوق الأرض أو أرضية الطابق.
 const double _eyeHeight = 1.7;
-const double _floorHeight = 3;
 
 /// التفاصيل حيث تؤثّر: ~9 م للنقطة قرب الراصد (دقّة المصدر نفسه ~30 م)، ثم ~35 م،
 /// ثم ~140 م للبعيد.
@@ -101,23 +100,38 @@ Set<TileId> tilesFor(double lat, double lon, {double margin = 0}) {
 /// يحسب الأفق عند ([lat]، [lon]) من بلاطات [load]. [uncertainty] = خطأ الموقع بالمتر:
 /// إن غيّر النتيجةَ أكثر من دقيقة فالمكان قرب حافة ([HorizonProfile.steady] = false).
 HorizonProfile computeHorizon(double lat, double lon, TileLoader load,
-    {int floor = 0, double uncertainty = 0}) {
+    {ObserverHeight height = ObserverHeight.ground, double uncertainty = 0}) {
   final terrain = _Terrain(load);
-  final profile = terrain.profile(lat, lon, floor);
+  final profile = terrain.profile(lat, lon, height);
   final steady = uncertainty == 0 ||
       [0.0, 90.0, 180.0, 270.0].every((bearing) {
         final (la, lo) = pointAt(lat, lon, bearing, uncertainty);
-        return _agree(profile, terrain.profile(la, lo, floor));
+        return _agree(profile, terrain.profile(la, lo, height));
       });
   return HorizonProfile(
     latitude: lat,
     longitude: lon,
-    floor: floor,
+    height: height,
     steady: steady,
     firstBearing: profile.firstBearing,
     sunriseDips: profile.sunriseDips,
     sunsetDips: profile.sunsetDips,
   );
+}
+
+/// أعلى أرض ضمن [radius] متراً. مرجع متحفّظ لارتفاع المستخدم فوق الأرض: قرب منحدر قد
+/// تكون الخريطة تحته بعشرات الأمتار لخطأ يسير في المكان، فيبدو كأنه في برج.
+double highestGround(double lat, double lon, double radius, TileLoader load) {
+  final terrain = _Terrain(load);
+  double at(double la, double lo) => terrain._heightAt(_zoomAt(0), la, lo);
+  var highest = at(lat, lon);
+  for (final distance in [radius / 2, radius]) {
+    for (var bearing = 0; bearing < 360; bearing += 45) {
+      final (la, lo) = pointAt(lat, lon, bearing.toDouble(), distance);
+      highest = math.max(highest, at(la, lo));
+    }
+  }
+  return highest;
 }
 
 /// هل يتّفق الأفقان ضمن دقيقة على مدار السنة؟
@@ -141,15 +155,13 @@ class _Terrain {
 
   _Terrain(this._load);
 
-  HorizonProfile profile(double lat, double lon, int floor) {
-    final eye = _heightAt(_zoomAt(0), lat, lon) +
-        _eyeHeight +
-        floor * _floorHeight;
+  HorizonProfile profile(double lat, double lon, ObserverHeight height) {
+    final eye = _heightAt(_zoomAt(0), lat, lon) + _eyeHeight + height.meters;
     final bearings = yearBearings(lat);
     return HorizonProfile(
       latitude: lat,
       longitude: lon,
-      floor: floor,
+      height: height,
       firstBearing: bearings.first,
       sunriseDips: [for (final b in bearings) _dip(lat, lon, b, eye)],
       sunsetDips: [for (final b in bearings) _dip(lat, lon, 360 - b, eye)],

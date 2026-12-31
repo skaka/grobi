@@ -146,7 +146,7 @@ abstract class AppLocalizations {
   /// No description provided for @locationRationaleBody.
   ///
   /// In ar, this message translates to:
-  /// **'يحسب التطبيق مواقيت الصلاة ووقت الغروب واتجاه القبلة لموقعك. لا يُرسَل موقعك الدقيق إلى أي خادم.\n\nويمكنك بدلاً من ذلك اختيار مدينتك يدوياً.'**
+  /// **'يحسب التطبيق مواقيت الصلاة ووقت الغروب واتجاه القبلة على جهازك، ولا يُرسَل موقعك إلى خادمنا. زر «قياس الأفق» الاختياري وحده يكشف موقعك الدقيق لخادم خرائط عام، إن ضغطته.\n\nويمكنك بدلاً من ذلك اختيار مدينتك يدوياً.'**
   String get locationRationaleBody;
 
   /// No description provided for @notNow.
@@ -680,14 +680,44 @@ abstract class AppLocalizations {
   /// No description provided for @horizonDownloadNote.
   ///
   /// In ar, this message translates to:
-  /// **'يحمّل من ٦ إلى ١٥ م.ب من خادم خرائط عام، فتصله منطقتك التقريبية لا موقعك الدقيق.'**
+  /// **'يحمّل من ٦ إلى ١٥ م.ب من خادم خرائط عام. هذا الطلب يكشف له موقعك الدقيق، ضمن مئات الأمتار أو أقل.'**
   String get horizonDownloadNote;
 
-  /// No description provided for @horizonFloor.
+  /// No description provided for @horizonHeight.
   ///
   /// In ar, this message translates to:
-  /// **'الطابق (٠ = على الأرض)'**
-  String get horizonFloor;
+  /// **'ارتفاعك فوق الأرض (٠ = على الأرض)'**
+  String get horizonHeight;
+
+  /// No description provided for @horizonFloors.
+  ///
+  /// In ar, this message translates to:
+  /// **'طابق'**
+  String get horizonFloors;
+
+  /// No description provided for @horizonMeters.
+  ///
+  /// In ar, this message translates to:
+  /// **'متر'**
+  String get horizonMeters;
+
+  /// No description provided for @horizonSuggestion.
+  ///
+  /// In ar, this message translates to:
+  /// **'يقدّر GPS أنك فوق الأرض بنحو {meters} م. هل أنت في مبنى مرتفع أو برج؟'**
+  String horizonSuggestion(String meters);
+
+  /// No description provided for @horizonSuggestionYes.
+  ///
+  /// In ar, this message translates to:
+  /// **'نعم، احسبها'**
+  String get horizonSuggestionYes;
+
+  /// No description provided for @horizonSuggestionNo.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا، تجاهلها'**
+  String get horizonSuggestionNo;
 
   /// No description provided for @horizonMeasure.
   ///

@@ -34,7 +34,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get locationRationaleBody =>
-      'يحسب التطبيق مواقيت الصلاة ووقت الغروب واتجاه القبلة لموقعك. لا يُرسَل موقعك الدقيق إلى أي خادم.\n\nويمكنك بدلاً من ذلك اختيار مدينتك يدوياً.';
+      'يحسب التطبيق مواقيت الصلاة ووقت الغروب واتجاه القبلة على جهازك، ولا يُرسَل موقعك إلى خادمنا. زر «قياس الأفق» الاختياري وحده يكشف موقعك الدقيق لخادم خرائط عام، إن ضغطته.\n\nويمكنك بدلاً من ذلك اختيار مدينتك يدوياً.';
 
   @override
   String get notNow => 'ليس الآن';
@@ -335,10 +335,27 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get horizonDownloadNote =>
-      'يحمّل من ٦ إلى ١٥ م.ب من خادم خرائط عام، فتصله منطقتك التقريبية لا موقعك الدقيق.';
+      'يحمّل من ٦ إلى ١٥ م.ب من خادم خرائط عام. هذا الطلب يكشف له موقعك الدقيق، ضمن مئات الأمتار أو أقل.';
 
   @override
-  String get horizonFloor => 'الطابق (٠ = على الأرض)';
+  String get horizonHeight => 'ارتفاعك فوق الأرض (٠ = على الأرض)';
+
+  @override
+  String get horizonFloors => 'طابق';
+
+  @override
+  String get horizonMeters => 'متر';
+
+  @override
+  String horizonSuggestion(String meters) {
+    return 'يقدّر GPS أنك فوق الأرض بنحو $meters م. هل أنت في مبنى مرتفع أو برج؟';
+  }
+
+  @override
+  String get horizonSuggestionYes => 'نعم، احسبها';
+
+  @override
+  String get horizonSuggestionNo => 'لا، تجاهلها';
 
   @override
   String get horizonMeasure => 'قياس الأفق';

@@ -17,12 +17,15 @@ Widget localizedApp(Widget home, {String language = 'ar'}) {
 
 /// أفق بانخفاض ثابت في كل اتجاه (درجة)، لكل جهة على حدة.
 HorizonProfile evenHorizon(double latitude, double longitude,
-    {double sunrise = 0, double sunset = 0, int floor = 0, bool steady = true}) {
+    {double sunrise = 0,
+    double sunset = 0,
+    ObserverHeight height = ObserverHeight.ground,
+    bool steady = true}) {
   final bearings = yearBearings(latitude);
   return HorizonProfile(
     latitude: latitude,
     longitude: longitude,
-    floor: floor,
+    height: height,
     steady: steady,
     firstBearing: bearings.first,
     sunriseDips: List.filled(bearings.length, sunrise),

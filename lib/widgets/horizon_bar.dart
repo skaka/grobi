@@ -90,10 +90,11 @@ class _HorizonSheet extends ConsumerStatefulWidget {
 }
 
 class _HorizonSheetState extends ConsumerState<_HorizonSheet> {
-  static const _maxFloor = 200;
+  static const _maxFloors = 200, _maxMeters = 1000;
 
-  late final TextEditingController _floor;
-  HorizonProfile? _result; // قيس ولم يُطبَّق بعد
+  late final TextEditingController _height;
+  late bool _inFloors;
+  HorizonMeasurement? _result; // قيس ولم يُطبَّق بعد
   bool _measuring = false;
   double? _progress; // null = يُحدَّد المكان
   String? _error;
@@ -101,35 +102,60 @@ class _HorizonSheetState extends ConsumerState<_HorizonSheet> {
   @override
   void initState() {
     super.initState();
-    final floor = ref.read(horizonProvider).measured?.floor ?? 0;
-    _floor = TextEditingController(text: localDigits('$floor'));
+    final height =
+        ref.read(horizonProvider).measured?.height ?? ObserverHeight.ground;
+    _height = TextEditingController(text: localDigits('${height.value}'));
+    _inFloors = height.inFloors;
   }
 
   @override
   void dispose() {
-    _floor.dispose();
+    _height.dispose();
     super.dispose();
   }
 
-  Future<void> _measure() async {
+  /// المُدخل في الحقل، محصوراً في مدى معقول.
+  ObserverHeight _entered() {
+    final value = (parseLocalizedDouble(_height.text) ?? 0).round();
+    return _inFloors
+        ? ObserverHeight.floors(value.clamp(0, _maxFloors))
+        : ObserverHeight.meters(value.clamp(0, _maxMeters));
+  }
+
+  void _measure() {
     FocusScope.of(context).unfocus();
-    final floor =
-        (parseLocalizedDouble(_floor.text) ?? 0).round().clamp(0, _maxFloor);
+    final height = _entered();
+    _height.text = localDigits('${height.value}');
+    _run(() => ref.read(horizonProvider.notifier).measure(
+        height: height,
+        onProgress: (fraction) {
+          if (mounted) setState(() => _progress = fraction);
+        }));
+  }
+
+  /// أكّد المستخدم ارتفاعاً قدّره GPS.
+  void _accept(HorizonMeasurement measurement, int meters) {
+    _inFloors = false;
+    _height.text = localDigits('$meters');
+    _run(
+        () => ref
+            .read(horizonProvider.notifier)
+            .withHeight(measurement, ObserverHeight.meters(meters)),
+        progress: 1);
+  }
+
+  Future<void> _run(Future<HorizonMeasurement> Function() measure,
+      {double? progress}) async {
     setState(() {
-      _floor.text = localDigits('$floor');
       _measuring = true;
-      _progress = null;
+      _progress = progress;
       _error = null;
       _result = null;
     });
-    HorizonProfile? result;
+    HorizonMeasurement? result;
     String? error;
     try {
-      result = await ref.read(horizonProvider.notifier).measure(
-          floor: floor,
-          onProgress: (fraction) {
-            if (mounted) setState(() => _progress = fraction);
-          });
+      result = await measure();
     } on HorizonException catch (e) {
       final gps = e.gps;
       error = gps != null
@@ -153,7 +179,9 @@ class _HorizonSheetState extends ConsumerState<_HorizonSheet> {
     final active = ref.watch(activeHorizonProvider);
     final notifier = ref.read(horizonProvider.notifier);
     final result = _result;
-    final shown = result ?? active;
+    // يُسأل عن الارتفاع أولاً، ثم تُعرض النتيجة.
+    final suggested = result?.suggestedMeters;
+    final shown = result?.profile ?? active;
     const body = TextStyle(color: AppColors.onDark, fontSize: 14, height: 1.6);
     const small = TextStyle(color: AppColors.muted, fontSize: 12);
 
@@ -175,13 +203,27 @@ class _HorizonSheetState extends ConsumerState<_HorizonSheet> {
             Text(l10n.horizonExplanation, style: body),
             const SizedBox(height: 10),
             TextField(
-              controller: _floor,
+              controller: _height,
               enabled: !_measuring,
               keyboardType: TextInputType.number,
               style: const TextStyle(color: AppColors.onDark),
-              decoration: InputDecoration(labelText: l10n.horizonFloor),
-              // النتيجة المعروضة تخصّ الطابق الذي قيست له.
+              decoration: InputDecoration(labelText: l10n.horizonHeight),
+              // النتيجة المعروضة تخصّ الارتفاع الذي قيست له.
               onChanged: (_) => setState(() => _result = null),
+            ),
+            const SizedBox(height: 10),
+            SegmentedButton<bool>(
+              segments: [
+                ButtonSegment(value: true, label: Text(l10n.horizonFloors)),
+                ButtonSegment(value: false, label: Text(l10n.horizonMeters)),
+              ],
+              selected: {_inFloors},
+              onSelectionChanged: _measuring
+                  ? null
+                  : (choice) => setState(() {
+                        _inFloors = choice.first;
+                        _result = null;
+                      }),
             ),
             const SizedBox(height: 14),
             if (_measuring) ...[
@@ -196,6 +238,10 @@ class _HorizonSheetState extends ConsumerState<_HorizonSheet> {
                   },
                   textAlign: TextAlign.center,
                   style: small),
+            ] else if (result != null && suggested != null) ...[
+              Text(l10n.horizonSuggestion(localDigits('$suggested')),
+                  style: const TextStyle(
+                      color: AppColors.gold, fontSize: 15, height: 1.6)),
             ] else if (shown != null) ...[
               Text(l10n.horizonToday, style: small),
               const SizedBox(height: 4),
@@ -214,10 +260,20 @@ class _HorizonSheetState extends ConsumerState<_HorizonSheet> {
               Text(_error!,
                   style: const TextStyle(color: AppColors.gold, fontSize: 13)),
             const SizedBox(height: 14),
-            if (result != null)
+            if (result != null && suggested != null) ...[
+              FilledButton(
+                onPressed: () => _accept(result, suggested),
+                child: Text(l10n.horizonSuggestionYes),
+              ),
+              TextButton(
+                onPressed: () => setState(() => _result =
+                    HorizonMeasurement(result.profile, result.uncertainty)),
+                child: Text(l10n.horizonSuggestionNo),
+              ),
+            ] else if (result != null)
               FilledButton(
                 onPressed: () {
-                  notifier.apply(result);
+                  notifier.apply(result.profile);
                   Navigator.pop(context);
                 },
                 child: Text(l10n.horizonApply),
@@ -233,12 +289,12 @@ class _HorizonSheetState extends ConsumerState<_HorizonSheet> {
               Text(l10n.horizonDownloadNote,
                   textAlign: TextAlign.center, style: small),
             ],
-            if (result != null)
+            if (result != null && suggested == null)
               TextButton(
                 onPressed: () => Navigator.pop(context),
                 child: Text(l10n.cancel),
               )
-            else if (state.measured != null && !_measuring)
+            else if (result == null && state.measured != null && !_measuring)
               TextButton(
                 onPressed: () {
                   notifier.turnOff();

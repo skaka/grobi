@@ -36,20 +36,29 @@ class TerrainStore {
 
   /// الأفق من الخرائط المحفوظة، أو null إن نقصت خريطة. انظر [computeHorizon].
   Future<HorizonProfile?> savedHorizon(double lat, double lon,
-      {int floor = 0, double uncertainty = 0}) async {
+      {ObserverHeight height = ObserverHeight.ground,
+      double uncertainty = 0}) async {
     final directory = (await _directory()).path;
-    return Isolate.run(
-        () => _compute(directory, lat, lon, floor, uncertainty));
+    return Isolate.run(() => _fromSaved(
+        directory,
+        (load) => computeHorizon(lat, lon, load,
+            height: height, uncertainty: uncertainty)));
   }
 
-  static HorizonProfile? _compute(String directory, double lat, double lon,
-      int floor, double uncertainty) {
+  /// أعلى أرض حول المكان من الخرائط المحفوظة، أو null. انظر [highestGround].
+  Future<double?> savedGround(double lat, double lon, double radius) async {
+    final directory = (await _directory()).path;
+    return Isolate.run(() => _fromSaved(
+        directory, (load) => highestGround(lat, lon, radius, load)));
+  }
+
+  static T? _fromSaved<T>(String directory, T Function(TileLoader load) use) {
     late File file;
     try {
-      return computeHorizon(lat, lon, (tile) {
+      return use((tile) {
         file = _file(directory, tile);
         return decodeTerrarium(file.readAsBytesSync());
-      }, floor: floor, uncertainty: uncertainty);
+      });
     } on FileSystemException {
       return null;
     } on FormatException {

@@ -72,11 +72,11 @@ void main() {
 
   test('الحفظ والاسترجاع: الدقائق نفسها', () {
     final saved = evenHorizon(18.27, 42.365,
-        sunrise: 0.12345, sunset: 1.88888, floor: 7, steady: false);
+        sunrise: 0.12345, sunset: 1.88888, height: const ObserverHeight.meters(95), steady: false);
     final read = HorizonProfile.fromJson(
         jsonDecode(jsonEncode(saved.toJson())) as Map<String, dynamic>);
-    expect((read.latitude, read.longitude, read.floor, read.steady),
-        (18.27, 42.365, 7, false));
+    expect((read.latitude, read.longitude, read.height, read.steady),
+        (18.27, 42.365, const ObserverHeight.meters(95), false));
     for (final day in [december, june]) {
       expect(_minutes(read.sunsetDelay(day)),
           closeTo(_minutes(saved.sunsetDelay(day)), 0.1));
@@ -84,5 +84,19 @@ void main() {
           closeTo(_minutes(saved.sunriseAdvance(day)), 0.1));
     }
     expect(jsonEncode(saved.toJson()).length, lessThan(3000));
+  });
+
+  test('الارتفاع فوق الأرض: الطابق 3 أمتار، ويُحفظ كما أُدخل', () {
+    expect(const ObserverHeight.floors(10).meters, 30);
+    expect(const ObserverHeight.meters(100).meters, 100);
+    for (final height in const [
+      ObserverHeight.floors(4),
+      ObserverHeight.meters(12),
+    ]) {
+      expect(
+          HorizonProfile.fromJson(evenHorizon(21, 42, height: height).toJson())
+              .height,
+          height);
+    }
   });
 }

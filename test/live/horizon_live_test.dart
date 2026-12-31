@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:timer_grobi/core/horizon.dart';
 import 'package:timer_grobi/services/terrain_store.dart';
 
 /// أفق أماكن حقيقية من الخرائط الحقيقية (يحمّل ~50 م.ب). شغّله بـ
@@ -30,7 +31,8 @@ void main() {
       addTearDown(() => root.deleteSync(recursive: true));
       final store = TerrainStore(root: () async => root);
       await store.download(lat, lon);
-      final h = await store.savedHorizon(lat, lon, floor: floor);
+      final h = await store.savedHorizon(lat, lon,
+          height: ObserverHeight.floors(floor));
       expect(minutes(h!.sunsetDelay(december)), closeTo(later, 0.3));
       expect(minutes(h.sunriseAdvance(december)), closeTo(earlier, 0.3));
     }, skip: live ? false : 'LIVE_TERRAIN=1');
